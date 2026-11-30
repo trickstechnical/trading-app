@@ -5,7 +5,7 @@ from app.extensions import db, migrate
 from app.market_data.ingestion import register_ingestion_command
 
 
-def create_app(config_class=Config):
+def create_app(config_class=Config, start_paper_scheduler=True):
     app = Flask(__name__)
     app.config.from_object(config_class)
 
@@ -27,9 +27,12 @@ def create_app(config_class=Config):
     app.register_blueprint(signals_bp, url_prefix="/api/signals")
     app.register_blueprint(paper_bp, url_prefix="/api/paper")
 
-    from app.paper_trading.scheduler import start_scheduler
+    if (
+        start_paper_scheduler
+        and app.config.get("START_PAPER_SCHEDULER", False)
+    ):
+        from app.paper_trading.scheduler import start_scheduler
 
-    if app.config.get("START_PAPER_SCHEDULER", False):
         start_scheduler(app)
 
     register_ingestion_command(app)

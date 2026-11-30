@@ -7,6 +7,8 @@ import { OrdersTable } from './orders-table';
 import { TradesTable } from './trades-table';
 import { PerformanceOverview } from './performance-overview';
 import { OrderForm } from './order-form';
+import { useLatestSignal } from "@/lib/api/paper-trading";
+import { SignalCard } from "./signal-card";
 
 export function PaperDashboard() {
   const {
@@ -18,6 +20,12 @@ export function PaperDashboard() {
   dataUpdatedAt,
   refetch,
 } = usePaperDashboard();
+  const {
+    data: latestSignal,
+    isLoading: isSignalLoading,
+    isError: isSignalError,
+    error: signalError,
+  } = useLatestSignal();
 
   if (isLoading) {
     return <p>Loading paper trading dashboard...</p>;
@@ -71,6 +79,16 @@ export function PaperDashboard() {
       </div>
 
       <AccountSummary account={data.account} />
+
+      {isSignalLoading ? (
+          <p className="text-sm text-gray-500">Loading latest signal...</p>
+        ) : isSignalError ? (
+          <p className="text-sm text-red-500">
+            {signalError.message}
+          </p>
+        ) : latestSignal ? (
+          <SignalCard signal={latestSignal} />
+        ) : null}
 
       <PositionsTable positions={data.positions ?? []} />
 

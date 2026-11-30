@@ -1,0 +1,5 @@
+{"level":"DEBUG","location":"[get_call:169] fyersModel","message":{"Status Code":401,"API":"/quotes"},"timestamp":"2026-11-25 11:34:21,334+0530","service":"FyersAPIRequest"}
+{"level":"DEBUG","location":"[get_call:169] fyersModel","message":{"Status Code":401,"API":"/quotes"},"timestamp":"2026-11-25 11:45:54,106+0530","service":"FyersAPIRequest"}
+{"level":"DEBUG","location":"[get_call:169] fyersModel","message":{"Status Code":401,"API":"/quotes"},"timestamp":"2026-11-25 11:46:30,196+0530","service":"FyersAPIRequest"}
+{"level":"DEBUG","location":"[get_call:169] fyersModel","message":{"Status Code":401,"API":"/quotes"},"timestamp":"2026-11-25 11:48:43,205+0530","service":"FyersAPIRequest"}
+{"level":"DEBUG","location":"[get_call:169] fyersModel","message":{"Status Code":200,"API":"/quotes"},"timestamp":"2026-11-25 11:49:12,295+0530","service":"FyersAPIRequest"}
