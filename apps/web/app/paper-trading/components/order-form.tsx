@@ -93,7 +93,7 @@ export function OrderForm({
   }
 
   return (
-    <div className="rounded-lg border bg-white p-6">
+    <div className="rounded-lg shadow-lg bg-white p-6">
       <h2 className="text-lg font-semibold">Place Paper Order</h2>
       <p className="mt-1 text-sm text-gray-500">
         Orders are simulated using your latest completed market candle.
@@ -109,7 +109,7 @@ export function OrderForm({
           }}
           className={`rounded-md border px-4 py-2 font-medium ${
             side === 'BUY'
-              ? 'border-green-600 bg-green-50 text-green-700'
+              ? 'border-green-600 bg-green-600 text-white'
               : 'border-gray-200'
           }`}
         >
@@ -125,7 +125,7 @@ export function OrderForm({
           }}
           className={`rounded-md border px-4 py-2 font-medium ${
             side === 'SELL'
-              ? 'border-red-600 bg-red-50 text-red-700'
+              ? 'border-red-600 bg-red-600 text-white'
               : 'border-gray-200'
           }`}
         >

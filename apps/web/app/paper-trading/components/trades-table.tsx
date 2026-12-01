@@ -18,7 +18,7 @@ function formatDate(value: string) {
 
 export function TradesTable({ trades = [] }: TradesTableProps) {
   return (
-    <div className="rounded-lg border bg-white p-6">
+    <div className="rounded-lg shadow-lg bg-white p-6">
       <h2 className="text-lg font-semibold">Recent Trades</h2>
 
       {(trades?.length ?? 0) === 0 ? (

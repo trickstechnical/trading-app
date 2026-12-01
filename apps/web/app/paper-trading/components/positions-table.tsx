@@ -20,7 +20,7 @@ function formatPrice(value: number | null) {
 export function PositionsTable({ positions = [] }: PositionsTableProps) {
   if (!positions || (positions?.length ?? 0) === 0) {
     return (
-      <div className="rounded-lg border bg-white p-6">
+      <div className="rounded-lg shadow-lg bg-white p-6">
         <h2 className="text-lg font-semibold">Open Positions</h2>
         <p className="mt-4 text-sm text-gray-500">
           You don&apos;t have any open positions.
@@ -32,7 +32,7 @@ export function PositionsTable({ positions = [] }: PositionsTableProps) {
   const count = positions?.length ?? 0;
 
   return (
-    <div className="rounded-lg border bg-white p-6">
+    <div className="rounded-lg shadow-lg bg-white p-6">
       <div className="mb-4">
         <h2 className="text-lg font-semibold">Open Positions</h2>
         <p className="text-sm text-gray-500">

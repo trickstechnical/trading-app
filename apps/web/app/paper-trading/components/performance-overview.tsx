@@ -74,7 +74,7 @@ export function PerformanceOverview({
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="rounded-lg border bg-white p-6">
+        <div className="rounded-lg shadow-lg bg-white p-6">
           <h3 className="font-semibold">Realized Equity Curve</h3>
           <p className="mb-4 text-sm text-gray-500">
             Initial capital plus cumulative realized P&L
@@ -117,7 +117,7 @@ export function PerformanceOverview({
           )}
         </div>
 
-        <div className="rounded-lg border bg-white p-6">
+        <div className="rounded-lg shadow-lg bg-white p-6">
           <h3 className="font-semibold">Realized P&L by Trade</h3>
           <p className="mb-4 text-sm text-gray-500">
             Net profit or loss for each completed trade
@@ -169,7 +169,7 @@ function StatCard({
   value: string | number;
 }) {
   return (
-    <div className="rounded-lg border bg-white p-4">
+    <div className="rounded-lg shadow-lg bg-white p-4">
       <p className="text-sm text-gray-500">{label}</p>
       <p className="mt-2 text-xl font-semibold">{value}</p>
     </div>
