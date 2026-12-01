@@ -3,6 +3,10 @@ from flask import Flask, jsonify
 from app.config import Config
 from app.extensions import db, migrate
 from app.market_data.ingestion import register_ingestion_command
+from app.options.contracts.importer import (
+    sync_fyers_option_contracts,
+)
+import click
 
 
 def create_app(config_class=Config, start_paper_scheduler=True):
@@ -22,10 +26,12 @@ def create_app(config_class=Config, start_paper_scheduler=True):
     from app.routes.paper_trading import paper_bp
     from app.routes.market import market_bp
     from app.routes.signals import signals_bp
+    from app.routes.options import options_bp
 
     app.register_blueprint(market_bp, url_prefix="/api/market")
     app.register_blueprint(signals_bp, url_prefix="/api/signals")
     app.register_blueprint(paper_bp, url_prefix="/api/paper")
+    app.register_blueprint(options_bp, url_prefix="/api/options")
 
     if (
         start_paper_scheduler
@@ -36,6 +42,23 @@ def create_app(config_class=Config, start_paper_scheduler=True):
         start_scheduler(app)
 
     register_ingestion_command(app)
+
+    @app.cli.command("import-option-contracts")
+    @click.option(
+        "--dry-run",
+        is_flag=True,
+        help="Preview the import without changing the database.",
+    )
+    def import_option_contracts_command(dry_run):
+        try:
+            result = sync_fyers_option_contracts(dry_run=dry_run)
+        except Exception as exc:
+            raise click.ClickException(str(exc)) from exc
+
+        click.echo("FYERS option contract import completed.")
+
+        for key, value in result.items():
+            click.echo(f"{key}: {value}")
 
     @app.cli.command("init-paper-account")
     def init_paper_account():

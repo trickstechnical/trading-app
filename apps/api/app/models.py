@@ -1,12 +1,16 @@
+
 from datetime import datetime, timezone
+
 from sqlalchemy import (
     CheckConstraint,
     UniqueConstraint,
     Numeric,
     Integer,
     String,
+    Date,
     DateTime,
     ForeignKey,
+    Index,
 )
 from sqlalchemy.orm import relationship
 
@@ -19,34 +23,184 @@ def utc_now():
 
 class Instrument(db.Model):
     __tablename__ = "instruments"
+
     id = db.Column(db.Integer, primary_key=True)
     symbol = db.Column(db.String(64), unique=True, nullable=False, index=True)
     name = db.Column(db.String(120), nullable=False)
     exchange = db.Column(db.String(16), nullable=False)
     instrument_type = db.Column(db.String(20), nullable=False)
     tradable = db.Column(db.Boolean, nullable=False, default=True)
-    candles = db.relationship("Candle", back_populates="instrument",
-                              cascade="all, delete-orphan")
+
+    candles = db.relationship(
+        "Candle",
+        back_populates="instrument",
+        cascade="all, delete-orphan",
+    )
+
+    option_contracts = db.relationship(
+        "OptionContract",
+        back_populates="underlying_instrument",
+        cascade="all, delete-orphan",
+    )
+
+
+class OptionContract(db.Model):
+    __tablename__ = "option_contracts"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "symbol",
+            name="uq_option_contract_symbol",
+        ),
+        UniqueConstraint(
+            "underlying_instrument_id",
+            "expiry_date",
+            "strike_price",
+            "option_type",
+            name="uq_option_contract_details",
+        ),
+        CheckConstraint(
+            "option_type IN ('CE', 'PE')",
+            name="ck_option_contract_type",
+        ),
+        CheckConstraint(
+            "strike_price > 0",
+            name="ck_option_contract_strike",
+        ),
+        CheckConstraint(
+            "lot_size > 0",
+            name="ck_option_contract_lot_size",
+        ),
+        CheckConstraint(
+            "tick_size > 0",
+            name="ck_option_contract_tick_size",
+        ),
+        Index(
+            "ix_option_contract_underlying_expiry",
+            "underlying_instrument_id",
+            "expiry_date",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    # Full FYERS trading symbol
+    symbol = db.Column(
+        db.String(100),
+        nullable=False,
+    )
+
+    # Links to the underlying stock, e.g. NSE:SBIN-EQ
+    underlying_instrument_id = db.Column(
+        db.Integer,
+        ForeignKey("instruments.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    exchange = db.Column(
+        db.String(16),
+        nullable=False,
+        default="NSE",
+    )
+
+    expiry_date = db.Column(
+        Date,
+        nullable=False,
+    )
+
+    strike_price = db.Column(
+        Numeric(14, 4),
+        nullable=False,
+    )
+
+    option_type = db.Column(
+        String(2),
+        nullable=False,
+    )
+
+    lot_size = db.Column(
+        Integer,
+        nullable=False,
+    )
+
+    tick_size = db.Column(
+        Numeric(10, 4),
+        nullable=False,
+    )
+
+    tradable = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=True,
+    )
+
+    created_at = db.Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    updated_at = db.Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    underlying_instrument = relationship(
+        "Instrument",
+        back_populates="option_contracts",
+    )
+
 
 class Candle(db.Model):
     __tablename__ = "candles"
+
     id = db.Column(db.BigInteger, primary_key=True)
-    instrument_id = db.Column(db.Integer, db.ForeignKey("instruments.id", ondelete="CASCADE"),
-                              nullable=False)
-    timestamp = db.Column(db.DateTime(timezone=True), nullable=False)
-    interval = db.Column(db.String(8), nullable=False, default="5m")
+
+    instrument_id = db.Column(
+        db.Integer,
+        db.ForeignKey("instruments.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    timestamp = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+    )
+
+    interval = db.Column(
+        db.String(8),
+        nullable=False,
+        default="5m",
+    )
+
     open = db.Column(db.Float, nullable=False)
     high = db.Column(db.Float, nullable=False)
     low = db.Column(db.Float, nullable=False)
     close = db.Column(db.Float, nullable=False)
     volume = db.Column(db.Float, nullable=False)
-    instrument = db.relationship("Instrument", back_populates="candles")
-    __table_args__ = (
-        db.UniqueConstraint("instrument_id", "timestamp", "interval",
-                            name="uq_candle_instrument_time_interval"),
-        db.Index("ix_candles_instrument_interval_timestamp",
-                 "instrument_id", "interval", "timestamp"),
+
+    instrument = db.relationship(
+        "Instrument",
+        back_populates="candles",
     )
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "instrument_id",
+            "timestamp",
+            "interval",
+            name="uq_candle_instrument_time_interval",
+        ),
+        db.Index(
+            "ix_candles_instrument_interval_timestamp",
+            "instrument_id",
+            "interval",
+            "timestamp",
+        ),
+    )
+
 
 class Signal(db.Model):
     __tablename__ = "signals"
@@ -66,7 +220,11 @@ class Signal(db.Model):
 
     action = db.Column(db.String(10), nullable=False)
     reason = db.Column(db.Text, nullable=False)
-    created_at = db.Column(db.DateTime(timezone=True), default=utc_now)
+
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=utc_now,
+    )
 
     __table_args__ = (
         db.UniqueConstraint(
@@ -84,18 +242,32 @@ class PaperAccount(db.Model):
     name = db.Column(String(100), nullable=False, unique=True)
 
     initial_balance = db.Column(
-        Numeric(14, 2), nullable=False, default=100000
+        Numeric(14, 2),
+        nullable=False,
+        default=100000,
     )
-    balance = db.Column(Numeric(14, 2), nullable=False, default=100000)
+
+    balance = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+        default=100000,
+    )
 
     created_at = db.Column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=utc_now,
     )
 
-    positions = relationship("PaperPosition", back_populates="account")
-    orders = relationship("PaperOrder", back_populates="account")
+    positions = relationship(
+        "PaperPosition",
+        back_populates="account",
+    )
+
+    orders = relationship(
+        "PaperOrder",
+        back_populates="account",
+    )
 
 
 class PaperPosition(db.Model):
@@ -107,7 +279,10 @@ class PaperPosition(db.Model):
             "instrument_id",
             name="uq_paper_position_account_instrument",
         ),
-        CheckConstraint("quantity >= 0", name="ck_paper_position_quantity"),
+        CheckConstraint(
+            "quantity >= 0",
+            name="ck_paper_position_quantity",
+        ),
     )
 
     id = db.Column(Integer, primary_key=True)
@@ -138,7 +313,10 @@ class PaperPosition(db.Model):
 
     quantity = db.Column(Integer, nullable=False, default=0)
 
-    average_price = db.Column(Numeric(14, 2), nullable=False)
+    average_price = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+    )
 
     stop_loss = db.Column(Numeric(14, 2), nullable=True)
     target_price = db.Column(Numeric(14, 2), nullable=True)
@@ -146,11 +324,15 @@ class PaperPosition(db.Model):
     updated_at = db.Column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=utc_now,
+        onupdate=utc_now,
     )
 
-    account = relationship("PaperAccount", back_populates="positions")
+    account = relationship(
+        "PaperAccount",
+        back_populates="positions",
+    )
+
     instrument = relationship("Instrument")
 
 
@@ -158,7 +340,10 @@ class PaperOrder(db.Model):
     __tablename__ = "paper_orders"
 
     __table_args__ = (
-        CheckConstraint("quantity > 0", name="ck_paper_order_quantity"),
+        CheckConstraint(
+            "quantity > 0",
+            name="ck_paper_order_quantity",
+        ),
         CheckConstraint(
             "side IN ('BUY', 'SELL')",
             name="ck_paper_order_side",
@@ -184,13 +369,22 @@ class PaperOrder(db.Model):
     price = db.Column(Numeric(14, 2), nullable=False)
     total_value = db.Column(Numeric(14, 2), nullable=False)
 
-    status = db.Column(String(20), nullable=False, default="FILLED")
-    order_type = db.Column(String(20), nullable=False, default="MARKET")
+    status = db.Column(
+        String(20),
+        nullable=False,
+        default="FILLED",
+    )
+
+    order_type = db.Column(
+        String(20),
+        nullable=False,
+        default="MARKET",
+    )
 
     created_at = db.Column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=utc_now,
     )
 
     charges = db.Column(
@@ -199,7 +393,11 @@ class PaperOrder(db.Model):
         default=0,
     )
 
-    account = relationship("PaperAccount", back_populates="orders")
+    account = relationship(
+        "PaperAccount",
+        back_populates="orders",
+    )
+
     instrument = relationship("Instrument")
 
 
@@ -257,7 +455,10 @@ class PaperTrade(db.Model):
     entry_price = db.Column(Numeric(14, 2), nullable=False)
     exit_price = db.Column(Numeric(14, 2), nullable=False)
 
-    realized_pnl = db.Column(Numeric(14, 2), nullable=False)
+    realized_pnl = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+    )
 
     exit_reason = db.Column(
         String(30),
@@ -268,7 +469,7 @@ class PaperTrade(db.Model):
     created_at = db.Column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=utc_now,
     )
 
     instrument = db.relationship("Instrument")
