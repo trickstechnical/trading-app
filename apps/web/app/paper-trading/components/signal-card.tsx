@@ -31,7 +31,7 @@ export function SignalCard({ signal }: SignalCardProps) {
       : "text-gray-600 bg-gray-100";
 
   return (
-    <section className="space-y-5 rounded-xl border bg-white p-5">
+    <section className="space-y-5 rounded-xl shadow-lg bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Latest Trading Signal</h2>

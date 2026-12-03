@@ -24,7 +24,7 @@ function SummaryCard({
   positive?: boolean;
 }) {
   return (
-    <div className="rounded-xl border bg-white p-5 shadow-sm">
+    <div className="rounded-xl bg-white p-5 shadow-lg">
       <p className="text-sm text-gray-500">{label}</p>
 
       <p
