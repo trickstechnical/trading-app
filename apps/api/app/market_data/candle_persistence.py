@@ -9,7 +9,10 @@ from app.strategy.signal_service import generate_and_save_signal
 logger = logging.getLogger(__name__)
 
 
-def save_completed_candle(live_candle: LiveCandle) -> None:
+def save_completed_candle(
+    live_candle: LiveCandle,
+    generate_signal: bool = True,
+) -> None:
     instrument = Instrument.query.filter_by(
         symbol=live_candle.symbol
     ).first()
@@ -34,17 +37,18 @@ def save_completed_candle(live_candle: LiveCandle) -> None:
         existing_candle.close = live_candle.close
         existing_candle.volume = live_candle.volume
     else:
-        new_candle = Candle(
-            instrument_id=instrument.id,
-            timestamp=timestamp,
-            interval="5m",
-            open=live_candle.open,
-            high=live_candle.high,
-            low=live_candle.low,
-            close=live_candle.close,
-            volume=live_candle.volume,
+        db.session.add(
+            Candle(
+                instrument_id=instrument.id,
+                timestamp=timestamp,
+                interval="5m",
+                open=live_candle.open,
+                high=live_candle.high,
+                low=live_candle.low,
+                close=live_candle.close,
+                volume=live_candle.volume,
+            )
         )
-        db.session.add(new_candle)
 
     try:
         db.session.commit()
@@ -62,6 +66,9 @@ def save_completed_candle(live_candle: LiveCandle) -> None:
             live_candle.symbol,
         )
         raise
+
+    if not generate_signal:
+        return
 
     try:
         generate_and_save_signal(instrument.id)
