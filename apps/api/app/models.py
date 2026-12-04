@@ -473,3 +473,125 @@ class PaperTrade(db.Model):
     )
 
     instrument = db.relationship("Instrument")
+
+
+## options candle model
+class OptionCandle(db.Model):
+    __tablename__ = "option_candles"
+
+    id = db.Column(db.BigInteger, primary_key=True)
+
+    option_contract_id = db.Column(
+        db.Integer,
+        db.ForeignKey("option_contracts.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    timestamp = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+    )
+
+    interval = db.Column(
+        db.String(8),
+        nullable=False,
+        default="5m",
+    )
+
+    open = db.Column(db.Float, nullable=False)
+    high = db.Column(db.Float, nullable=False)
+    low = db.Column(db.Float, nullable=False)
+    close = db.Column(db.Float, nullable=False)
+    volume = db.Column(db.Float, nullable=False)
+
+    option_contract = db.relationship(
+        "OptionContract",
+        backref=db.backref(
+            "candles",
+            cascade="all, delete-orphan",
+        ),
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "option_contract_id",
+            "timestamp",
+            "interval",
+            name="uq_option_candle_contract_time_interval",
+        ),
+        db.Index(
+            "ix_option_candles_contract_interval_timestamp",
+            "option_contract_id",
+            "interval",
+            "timestamp",
+        ),
+    )
+
+
+
+class OptionMarketSnapshot(db.Model):
+    """
+    Stores the latest available market quote for each option contract.
+
+    One row per option contract, updated as new WebSocket quotes arrive.
+    """
+
+    __tablename__ = "option_market_snapshots"
+
+    id = db.Column(db.BigInteger, primary_key=True)
+
+    option_contract_id = db.Column(
+        db.Integer,
+        db.ForeignKey("option_contracts.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+
+    timestamp = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+    )
+
+    # Last traded price
+    ltp = db.Column(db.Float, nullable=True)
+
+    # Daily trading information
+    volume_traded_today = db.Column(db.BigInteger, nullable=True)
+    last_traded_qty = db.Column(db.BigInteger, nullable=True)
+    avg_trade_price = db.Column(db.Float, nullable=True)
+
+    # Best bid and ask
+    bid_price = db.Column(db.Float, nullable=True)
+    ask_price = db.Column(db.Float, nullable=True)
+    bid_size = db.Column(db.BigInteger, nullable=True)
+    ask_size = db.Column(db.BigInteger, nullable=True)
+
+    # Total market buy/sell quantities
+    total_buy_qty = db.Column(db.BigInteger, nullable=True)
+    total_sell_qty = db.Column(db.BigInteger, nullable=True)
+
+    # Daily price statistics
+    open_price = db.Column(db.Float, nullable=True)
+    high_price = db.Column(db.Float, nullable=True)
+    low_price = db.Column(db.Float, nullable=True)
+    prev_close_price = db.Column(db.Float, nullable=True)
+
+    # Optional fields: populated only when supplied by the data source
+    open_interest = db.Column(db.BigInteger, nullable=True)
+    implied_volatility = db.Column(db.Float, nullable=True)
+
+    option_contract = db.relationship(
+        "OptionContract",
+        backref=db.backref(
+            "market_snapshot",
+            uselist=False,
+            cascade="all, delete-orphan",
+        ),
+    )
+
+    __table_args__ = (
+        db.Index(
+            "ix_option_market_snapshots_timestamp",
+            "timestamp",
+        ),
+    )
