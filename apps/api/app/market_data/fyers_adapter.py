@@ -41,7 +41,7 @@ class FyersAdapter(MarketDataAdapter):
             is_async=False,
             log_path="",
         )
-
+ 
     def fetch_candles(
         self,
         symbol: str,
@@ -56,6 +56,10 @@ class FyersAdapter(MarketDataAdapter):
 
         result = []
         chunk_start = start_date
+
+        request_delay = 2.1
+        max_rate_limit_retries = 3
+        rate_limit_wait = 65
 
         while chunk_start <= end_date:
             chunk_end = min(
@@ -87,17 +91,57 @@ class FyersAdapter(MarketDataAdapter):
                 "cont_flag": "1",
             }
 
-            # Stay below the FYERS Standard plan request limit.
-            time_module.sleep(1.3)
+            response = None
 
-            response = self.client.history(data=payload)
+            for attempt in range(max_rate_limit_retries + 1):
+                # Stay below the FYERS Standard plan limit.
+                time_module.sleep(request_delay)
 
-            if (
-                isinstance(response, dict)
-                and response.get("s") == "no_data"
-            ):
-                raise NoHistoricalDataError(
-                    f"No historical candles available for {symbol}."
+                response = self.client.history(data=payload)
+
+                if (
+                    isinstance(response, dict)
+                    and response.get("s") == "ok"
+                ):
+                    break
+
+                error_code = (
+                    response.get("code")
+                    if isinstance(response, dict)
+                    else None
+                )
+
+                if str(error_code) == "-360":
+                    if attempt >= max_rate_limit_retries:
+                        raise RuntimeError(
+                            f"FYERS rate limit persisted after "
+                            f"{max_rate_limit_retries} retries for "
+                            f"{symbol}. Full response: {response!r}"
+                        )
+
+                    logger.warning(
+                        "FYERS history rate limit reached | "
+                        "Symbol=%s | Retry=%s/%s | Waiting %s seconds",
+                        symbol,
+                        attempt + 1,
+                        max_rate_limit_retries,
+                        rate_limit_wait,
+                    )
+
+                    time_module.sleep(rate_limit_wait)
+                    continue
+
+                if (
+                    isinstance(response, dict)
+                    and response.get("s") == "no_data"
+                ):
+                    raise NoHistoricalDataError(
+                        f"No historical candles available for {symbol}."
+                    )
+
+                raise RuntimeError(
+                    f"FYERS history failed for {symbol}. "
+                    f"Full response: {response!r}"
                 )
 
             if (

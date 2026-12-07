@@ -16,10 +16,14 @@ from app.market_data.fyers_adapter import (
 from app.market_data.symbols import INSTRUMENTS
 from app.market_data.validation import validate_candles
 from app.models import Candle, Instrument, OptionContract, OptionCandle
+from app.market_data.fyers_stream import PREFERRED_SYMBOLS
 
 
 logger = logging.getLogger(__name__)
 
+def normalize_underlying_symbol(symbol):
+    ticker = symbol.rsplit(":", 1)[-1]
+    return ticker.removesuffix("-EQ").upper()
 
 def get_or_create_instrument(config):
     instrument = Instrument.query.filter_by(symbol=config.symbol).first()
@@ -60,6 +64,30 @@ def get_fo_stock_underlyings():
 
     return instruments
 
+def get_nearest_option_expiry(underlying_symbol, as_of_date):
+    expiry = (
+        db.session.query(OptionContract.expiry_date)
+        .join(
+            Instrument,
+            OptionContract.underlying_instrument_id == Instrument.id,
+        )
+        .filter(
+            Instrument.symbol == underlying_symbol,
+            OptionContract.tradable.is_(True),
+            OptionContract.expiry_date >= as_of_date,
+        )
+        .distinct()
+        .order_by(OptionContract.expiry_date.asc())
+        .first()
+    )
+
+    if expiry is None:
+        raise ValueError(
+            f"No eligible option expiry found for {underlying_symbol} "
+            f"on or after {as_of_date}."
+        )
+
+    return expiry[0]
 
 def save_candles(instrument, candles, interval="5m"):
     processed = 0
@@ -188,6 +216,105 @@ def ingest_historical_candles(
     return results
 
 
+def ingest_preferred_underlying_candles(
+    start_date,
+    end_date,
+    adapter=None,
+):
+    if end_date < start_date:
+        raise ValueError("end_date must be on or after start_date")
+
+    adapter = adapter or FyersAdapter()
+
+    preferred_symbols = {
+        normalize_underlying_symbol(symbol)
+        for symbol in PREFERRED_SYMBOLS
+    }
+
+    all_underlyings = get_fo_stock_underlyings()
+
+    instruments = [
+        instrument
+        for instrument in all_underlyings
+        if normalize_underlying_symbol(instrument.symbol)
+        in preferred_symbols
+    ]
+
+    if not instruments:
+        raise ValueError("No preferred F&O underlyings found.")
+
+    results = {}
+    no_data = []
+    failed = []
+
+    click.echo(
+        f"Starting preferred underlying ingestion: "
+        f"{len(instruments)} stocks"
+    )
+
+    for index, instrument in enumerate(instruments, start=1):
+        symbol = instrument.symbol
+
+        click.echo(
+            f"\n[{index}/{len(instruments)}] Processing {symbol}"
+        )
+
+        try:
+            raw = adapter.fetch_candles(
+                symbol,
+                start_date,
+                end_date,
+                "5",
+            )
+
+            candles = validate_candles(
+                raw,
+                symbol=symbol,
+            )
+
+            if not candles:
+                db.session.rollback()
+                no_data.append(symbol)
+                click.echo("No valid candles returned.")
+                continue
+
+            processed = save_candles(instrument, candles)
+            db.session.commit()
+
+            results[symbol] = processed
+
+            click.echo(
+                f"Saved/updated {processed} candles."
+            )
+
+        except Exception as exc:
+            db.session.rollback()
+            failed.append(symbol)
+
+            logger.exception(
+                "Preferred underlying ingestion failed for %s",
+                symbol,
+            )
+
+            click.echo(f"Failed: {exc}")
+
+    click.echo("\nPreferred underlying ingestion summary:")
+    click.echo(f"Successful: {len(results)}")
+    click.echo(f"No data: {len(no_data)}")
+    click.echo(f"Failed: {len(failed)}")
+
+    if no_data:
+        click.echo("No-data symbols:")
+        for symbol in no_data:
+            click.echo(f"  {symbol}")
+
+    if failed:
+        click.echo("Failed symbols:")
+        for symbol in failed:
+            click.echo(f"  {symbol}")
+
+    return results
+
 def get_underlying_price(underlying_symbol, end_date):
     instrument = Instrument.query.filter_by(
         symbol=underlying_symbol
@@ -268,6 +395,7 @@ def ingest_historical_option_candles(
     option_type="BOTH",
     limit=10,
     adapter=None,
+    continue_on_error=False,
 ):
     if end_date < start_date:
         raise ValueError("end_date must be on or after start_date")
@@ -377,9 +505,20 @@ def ingest_historical_option_candles(
                     contract.symbol,
                 )
 
-            except Exception:
+            except Exception as exc:
                 db.session.rollback()
-                raise
+
+                if not continue_on_error:
+                    raise
+
+                skipped.append(contract.symbol)
+                results[contract.symbol] = 0
+
+                logger.exception(
+                    "Historical ingestion failed for %s. "
+                    "Continuing with the next contract.",
+                    contract.symbol,
+                )
 
     click.echo("\nOption ingestion summary:")
     click.echo(f"Contracts processed: {len(results)}")
@@ -394,6 +533,112 @@ def ingest_historical_option_candles(
 
     return results
 
+def ingest_historical_option_candles_for_all_fo_stocks(
+    start_date,
+    end_date,
+    limit=10,
+    adapter=None,
+):
+    if end_date < start_date:
+        raise ValueError("end_date must be on or after start_date")
+
+    if limit < 1:
+        raise ValueError("limit must be greater than zero")
+
+    adapter = adapter or FyersAdapter()
+    all_underlyings = get_fo_stock_underlyings()
+
+    preferred_symbols = {
+        normalize_underlying_symbol(symbol)
+        for symbol in PREFERRED_SYMBOLS
+    }
+
+    underlyings = [
+        instrument
+        for instrument in all_underlyings
+        if normalize_underlying_symbol(instrument.symbol)
+        in preferred_symbols
+    ]
+
+    if not underlyings:
+        raise ValueError(
+            "No preferred F&O underlyings found in the contract master."
+        )
+
+    click.echo(
+        f"Selected {len(underlyings)} preferred F&O underlyings "
+        f"out of {len(all_underlyings)} available."
+    )
+
+    all_results = {}
+    failed_underlyings = []
+
+    click.echo(
+        f"Starting batch option ingestion for {len(underlyings)} underlyings"
+    )
+
+    for index, instrument in enumerate(underlyings, start=1):
+        symbol = instrument.symbol
+
+        click.echo(
+            f"\n[{index}/{len(underlyings)}] Processing {symbol}"
+        )
+
+        try:
+            expiry_date = get_nearest_option_expiry(
+                symbol,
+                end_date,
+            )
+
+            click.echo(f"Selected nearest expiry: {expiry_date}")
+
+            results = ingest_historical_option_candles(
+                start_date=start_date,
+                end_date=end_date,
+                underlying_symbol=symbol,
+                expiry_date=expiry_date,
+                option_type="BOTH",
+                limit=limit,
+                adapter=adapter,
+                continue_on_error=True,
+            )
+
+            all_results.update(results)
+
+        except Exception as exc:
+            db.session.rollback()
+            failed_underlyings.append(symbol)
+
+            logger.exception(
+                "Batch ingestion failed for underlying %s",
+                symbol,
+            )
+
+            click.echo(f"Failed underlying: {symbol} | {exc}")
+
+    click.echo("\n========== BATCH INGESTION SUMMARY ==========")
+    click.echo(f"Underlyings selected: {len(underlyings)}")
+    click.echo(
+        f"Contracts attempted: {len(all_results)}"
+    )
+    click.echo(
+        f"Contracts with saved candles: "
+        f"{sum(1 for count in all_results.values() if count > 0)}"
+    )
+    click.echo(
+        f"Contracts without saved candles: "
+        f"{sum(1 for count in all_results.values() if count == 0)}"
+    )
+    click.echo(
+        f"Failed underlyings: {len(failed_underlyings)}"
+    )
+
+    if failed_underlyings:
+        click.echo("Failed underlying symbols:")
+        for symbol in failed_underlyings:
+            click.echo(f"  {symbol}")
+
+    return all_results
 
 def register_ingestion_command(app):
 
@@ -457,6 +702,43 @@ def register_ingestion_command(app):
         click.echo(f"Total instruments processed: {len(result)}")
         click.echo("Ingestion completed.")
 
+    
+    @app.cli.command("ingest-preferred-underlyings")
+    @click.option(
+        "--start",
+        "start_value",
+        required=True,
+        help="Historical start date: YYYY-MM-DD",
+    )
+    @click.option(
+        "--end",
+        "end_value",
+        required=True,
+        help="Historical end date: YYYY-MM-DD",
+    )
+    def ingest_preferred_underlyings(start_value, end_value):
+        try:
+            start_date = date.fromisoformat(start_value)
+            end_date = date.fromisoformat(end_value)
+
+            if end_date < start_date:
+                raise ValueError(
+                    "--end must be on or after --start"
+                )
+
+            result = ingest_preferred_underlying_candles(
+                start_date,
+                end_date,
+            )
+
+        except Exception as exc:
+            db.session.rollback()
+            raise click.ClickException(str(exc)) from exc
+
+        click.echo(
+            f"\nTotal successful underlyings: {len(result)}"
+        )
+    
     @app.cli.command("ingest-option-candles")
     @click.option(
         "--start",
@@ -473,14 +755,19 @@ def register_ingestion_command(app):
     @click.option(
         "--underlying",
         "underlying_symbol",
-        required=True,
-        help="Underlying FYERS symbol, e.g. NSE:SBIN-EQ",
+        required=False,
+        help="Single underlying FYERS symbol, e.g. NSE:SBIN-EQ",
     )
     @click.option(
         "--expiry",
         "expiry_value",
-        required=True,
-        help="Option expiry date: YYYY-MM-DD",
+        required=False,
+        help="Expiry date: YYYY-MM-DD. Required for single-underlying mode.",
+    )
+    @click.option(
+        "--all-fo-stocks",
+        is_flag=True,
+        help="Ingest options for all active F&O stock underlyings.",
     )
     @click.option(
         "--option-type",
@@ -490,43 +777,74 @@ def register_ingestion_command(app):
         ),
         default="BOTH",
         show_default=True,
-        help="Option type to ingest.",
+        help="Option type to ingest in single-underlying mode.",
     )
     @click.option(
         "--limit",
         default=10,
         show_default=True,
         type=click.IntRange(min=1),
-        help="Number of contracts per option type, selected closest to ATM.",
+        help="Number of contracts per option type, closest to ATM.",
     )
     def ingest_option_candles(
         start_value,
         end_value,
         underlying_symbol,
         expiry_value,
+        all_fo_stocks,
         option_type,
         limit,
     ):
         try:
             start_date = date.fromisoformat(start_value)
             end_date = date.fromisoformat(end_value)
-            expiry_date = date.fromisoformat(expiry_value)
 
-            result = ingest_historical_option_candles(
-                start_date=start_date,
-                end_date=end_date,
-                underlying_symbol=underlying_symbol,
-                expiry_date=expiry_date,
-                option_type=option_type.upper(),
-                limit=limit,
-            )
+            if end_date < start_date:
+                raise ValueError("--end must be on or after --start")
+
+            if all_fo_stocks:
+                if underlying_symbol or expiry_value:
+                    raise ValueError(
+                        "Do not use --underlying or --expiry with "
+                        "--all-fo-stocks."
+                    )
+
+                if option_type.upper() != "BOTH":
+                    raise ValueError(
+                        "Batch mode currently supports both CE and PE."
+                    )
+
+                result = ingest_historical_option_candles_for_all_fo_stocks(
+                    start_date=start_date,
+                    end_date=end_date,
+                    limit=limit,
+                )
+
+            else:
+                if not underlying_symbol or not expiry_value:
+                    raise ValueError(
+                        "Provide both --underlying and --expiry, "
+                        "or use --all-fo-stocks."
+                    )
+
+                expiry_date = date.fromisoformat(expiry_value)
+
+                result = ingest_historical_option_candles(
+                    start_date=start_date,
+                    end_date=end_date,
+                    underlying_symbol=underlying_symbol,
+                    expiry_date=expiry_date,
+                    option_type=option_type.upper(),
+                    limit=limit,
+                )
 
         except Exception as exc:
             db.session.rollback()
             raise click.ClickException(str(exc)) from exc
 
-        for symbol, count in result.items():
-            click.echo(f"{symbol}: processed {count} candles")
-
-        click.echo(f"Total contracts processed: {len(result)}")
-        click.echo("Option candle ingestion completed.")
+        click.echo("\nOption candle ingestion completed.")
+        click.echo(f"Total contracts: {len(result)}")
+        click.echo(
+            f"Contracts with saved candles: "
+            f"{sum(1 for count in result.values() if count > 0)}"
+        )
