@@ -52,4 +52,3 @@ def instrument(db):
     db.session.add(instrument)
     db.session.commit()
     return instrument
-

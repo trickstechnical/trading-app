@@ -35,10 +35,7 @@ def calculate_scores(
         breakdown["vwap"]["sell"] = 25
 
     # 3. Volume confirmation: 20 points
-    volume_confirmed = (
-        average_volume > 0
-        and current["volume"] >= average_volume * 1.2
-    )
+    volume_confirmed = average_volume > 0 and current["volume"] >= average_volume * 1.2
 
     if volume_confirmed:
         if current["close"] > current["open"]:
@@ -49,17 +46,11 @@ def calculate_scores(
             breakdown["volume"]["sell"] = 20
 
     # 4. Price action: 25 points
-    if (
-        current["close"] > current["open"]
-        and current["close"] > previous["high"]
-    ):
+    if current["close"] > current["open"] and current["close"] > previous["high"]:
         buy_score += 25
         breakdown["price_action"]["buy"] = 25
 
-    elif (
-        current["close"] < current["open"]
-        and current["close"] < previous["low"]
-    ):
+    elif current["close"] < current["open"] and current["close"] < previous["low"]:
         sell_score += 25
         breakdown["price_action"]["sell"] = 25
 

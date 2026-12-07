@@ -13,9 +13,7 @@ RISK_REWARD_RATIO = 2
 
 def generate_signal(candles: list[dict]) -> dict:
     if len(candles) < MINIMUM_CANDLES:
-        raise ValueError(
-            f"At least {MINIMUM_CANDLES} completed candles are required"
-        )
+        raise ValueError(f"At least {MINIMUM_CANDLES} completed candles are required")
 
     closes = [candle["close"] for candle in candles]
 
@@ -41,26 +39,18 @@ def generate_signal(candles: list[dict]) -> dict:
 
     if result["signal"] == "BUY":
         stop_loss = entry_price - risk_distance
-        target_price = entry_price + (
-            risk_distance * RISK_REWARD_RATIO
-        )
+        target_price = entry_price + (risk_distance * RISK_REWARD_RATIO)
 
     elif result["signal"] == "SELL":
         stop_loss = entry_price + risk_distance
-        target_price = entry_price - (
-            risk_distance * RISK_REWARD_RATIO
-        )
+        target_price = entry_price - (risk_distance * RISK_REWARD_RATIO)
 
     return {
         **result,
         "timestamp": candles[-1]["timestamp"].isoformat(),
         "entry_price": round(entry_price, 2),
-        "stop_loss": (
-            round(stop_loss, 2) if stop_loss is not None else None
-        ),
-        "target_price": (
-            round(target_price, 2) if target_price is not None else None
-        ),
+        "stop_loss": (round(stop_loss, 2) if stop_loss is not None else None),
+        "target_price": (round(target_price, 2) if target_price is not None else None),
         "risk_reward_ratio": RISK_REWARD_RATIO,
         "indicators": {
             "ema20": round(ema20, 2),

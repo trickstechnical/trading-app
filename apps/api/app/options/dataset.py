@@ -1,6 +1,6 @@
-
 import csv
 from collections import Counter
+from datetime import timedelta
 from pathlib import Path
 
 from app.models import OptionCandle, OptionContract
@@ -9,19 +9,10 @@ from app.options.features import (
     generate_option_features,
 )
 from app.options.labels import generate_option_labels
-from datetime import timedelta
 
 
 def _is_nonflat_zero_volume(candle) -> bool:
-    return (
-        candle.volume == 0
-        and not (
-            candle.open
-            == candle.high
-            == candle.low
-            == candle.close
-        )
-    )
+    return candle.volume == 0 and not (candle.open == candle.high == candle.low == candle.close)
 
 
 def export_option_feature_dataset(
@@ -41,23 +32,14 @@ def export_option_feature_dataset(
     if not eligible_contract_ids:
         raise ValueError("No eligible contracts supplied")
 
-    contracts = (
-        OptionContract.query
-        .filter(OptionContract.id.in_(eligible_contract_ids))
-        .all()
-    )
+    contracts = OptionContract.query.filter(OptionContract.id.in_(eligible_contract_ids)).all()
 
-    contract_map = {
-        contract.id: contract
-        for contract in contracts
-    }
+    contract_map = {contract.id: contract for contract in contracts}
 
     missing_ids = set(eligible_contract_ids) - set(contract_map)
 
     if missing_ids:
-        raise ValueError(
-            f"Option contracts not found: {sorted(missing_ids)}"
-        )
+        raise ValueError(f"Option contracts not found: {sorted(missing_ids)}")
 
     output_file = Path(output_path)
     output_file.parent.mkdir(parents=True, exist_ok=True)
@@ -94,7 +76,6 @@ def export_option_feature_dataset(
         newline="",
         encoding="utf-8",
     ) as csv_file:
-
         writer = None
 
         for contract_id in eligible_contract_ids:
@@ -106,14 +87,10 @@ def export_option_feature_dataset(
             if not features or not labels:
                 continue
 
-            features_by_timestamp = {
-                row["timestamp"]: row
-                for row in features
-            }
+            features_by_timestamp = {row["timestamp"]: row for row in features}
 
             candles = (
-                OptionCandle.query
-                .filter_by(
+                OptionCandle.query.filter_by(
                     option_contract_id=contract_id,
                     interval="5m",
                 )
@@ -121,20 +98,12 @@ def export_option_feature_dataset(
                 .all()
             )
 
-            candles = [
-                candle for candle in candles
-                if _is_regular_session_candle(candle.timestamp)
-            ]
+            candles = [candle for candle in candles if _is_regular_session_candle(candle.timestamp)]
 
-            candles_by_timestamp = {
-                candle.timestamp: candle
-                for candle in candles
-            }
+            candles_by_timestamp = {candle.timestamp: candle for candle in candles}
 
             metadata = {
-                "underlying_symbol": (
-                    contract.underlying_instrument.symbol
-                ),
+                "underlying_symbol": (contract.underlying_instrument.symbol),
                 "option_symbol": contract.symbol,
                 "expiry_date": contract.expiry_date.isoformat(),
                 "strike_price": str(contract.strike_price),
@@ -176,14 +145,9 @@ def export_option_feature_dataset(
                 for future_index in range(1, bars_to_outcome + 1):
                     future_timestamp = timestamp + timedelta(minutes=5 * future_index)
 
-                    future_candle = candles_by_timestamp.get(
-                        future_timestamp
-                    )
+                    future_candle = candles_by_timestamp.get(future_timestamp)
 
-                    if (
-                        future_candle is None
-                        or _is_nonflat_zero_volume(future_candle)
-                    ):
+                    if future_candle is None or _is_nonflat_zero_volume(future_candle):
                         bad_future = True
                         break
 
@@ -202,11 +166,7 @@ def export_option_feature_dataset(
                 if writer is None:
                     feature_fields = list(features[0].keys())
 
-                    fieldnames = (
-                        metadata_fields
-                        + feature_fields
-                        + label_fields
-                    )
+                    fieldnames = metadata_fields + feature_fields + label_fields
 
                     writer = csv.DictWriter(
                         csv_file,
@@ -214,25 +174,22 @@ def export_option_feature_dataset(
                     )
                     writer.writeheader()
 
-                label_data = {
-                    field: label_row[field]
-                    for field in label_fields
-                }
+                label_data = {field: label_row[field] for field in label_fields}
 
-                writer.writerow({
-                    **metadata,
-                    **feature,
-                    **label_data,
-                })
+                writer.writerow(
+                    {
+                        **metadata,
+                        **feature,
+                        **label_data,
+                    }
+                )
 
                 total_rows += 1
 
             processed_contracts += 1
 
     if writer is None:
-        raise ValueError(
-            "No clean binary feature rows were generated"
-        )
+        raise ValueError("No clean binary feature rows were generated")
 
     return {
         "output_path": str(output_file.resolve()),
@@ -241,7 +198,5 @@ def export_option_feature_dataset(
         "excluded_statuses": dict(excluded_statuses),
         "excluded_bad_entry": excluded_bad_entry,
         "excluded_bad_future": excluded_bad_future,
-        "excluded_bad_entry_and_future": (
-            excluded_bad_entry_and_future
-        ),
+        "excluded_bad_entry_and_future": (excluded_bad_entry_and_future),
     }

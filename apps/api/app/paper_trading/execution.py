@@ -1,5 +1,4 @@
 from decimal import Decimal
-from typing import Optional
 
 
 def get_exit_price(
@@ -8,7 +7,7 @@ def get_exit_price(
     candle_low: Decimal,
     stop_loss: Decimal,
     target_price: Decimal,
-) -> Optional[tuple[Decimal, str]]:
+) -> tuple[Decimal, str] | None:
     """
     Returns the simulated exit price and reason.
 

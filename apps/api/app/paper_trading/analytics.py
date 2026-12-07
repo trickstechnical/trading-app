@@ -2,14 +2,12 @@ from decimal import Decimal
 
 from app.models import PaperTrade
 
-
 ZERO = Decimal("0")
 
 
 def calculate_metrics(account_id: int = 1) -> dict:
     trades = (
-        PaperTrade.query
-        .filter_by(account_id=account_id)
+        PaperTrade.query.filter_by(account_id=account_id)
         .order_by(PaperTrade.created_at.asc(), PaperTrade.id.asc())
         .all()
     )
@@ -29,20 +27,11 @@ def calculate_metrics(account_id: int = 1) -> dict:
             "max_drawdown": 0.0,
         }
 
-    winning_trades = [
-        trade for trade in trades
-        if Decimal(str(trade.realized_pnl)) > ZERO
-    ]
+    winning_trades = [trade for trade in trades if Decimal(str(trade.realized_pnl)) > ZERO]
 
-    losing_trades = [
-        trade for trade in trades
-        if Decimal(str(trade.realized_pnl)) < ZERO
-    ]
+    losing_trades = [trade for trade in trades if Decimal(str(trade.realized_pnl)) < ZERO]
 
-    pnl_values = [
-        Decimal(str(trade.realized_pnl))
-        for trade in trades
-    ]
+    pnl_values = [Decimal(str(trade.realized_pnl)) for trade in trades]
 
     total_trades = len(trades)
     winning_count = len(winning_trades)
@@ -62,27 +51,13 @@ def calculate_metrics(account_id: int = 1) -> dict:
 
     net_pnl = sum(pnl_values, ZERO)
 
-    win_rate = (
-        Decimal(winning_count) / Decimal(total_trades) * 100
-    )
+    win_rate = Decimal(winning_count) / Decimal(total_trades) * 100
 
-    average_win = (
-        gross_profit / Decimal(winning_count)
-        if winning_count
-        else ZERO
-    )
+    average_win = gross_profit / Decimal(winning_count) if winning_count else ZERO
 
-    average_loss = (
-        gross_loss / Decimal(losing_count)
-        if losing_count
-        else ZERO
-    )
+    average_loss = gross_loss / Decimal(losing_count) if losing_count else ZERO
 
-    profit_factor = (
-        float(gross_profit / gross_loss)
-        if gross_loss > ZERO
-        else None
-    )
+    profit_factor = float(gross_profit / gross_loss) if gross_loss > ZERO else None
 
     # Calculate maximum drawdown from cumulative realized P&L.
     cumulative_pnl = ZERO
@@ -105,9 +80,7 @@ def calculate_metrics(account_id: int = 1) -> dict:
         "gross_loss": round(float(gross_loss), 2),
         "net_pnl": round(float(net_pnl), 2),
         "profit_factor": (
-            round(profit_factor, 2)
-            if isinstance(profit_factor, (float, int))
-            else None
+            round(profit_factor, 2) if isinstance(profit_factor, (float, int)) else None
         ),
         "average_win": round(float(average_win), 2),
         "average_loss": round(float(average_loss), 2),

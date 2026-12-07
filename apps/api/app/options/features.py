@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from datetime import time
@@ -6,7 +5,6 @@ from math import sqrt
 from typing import Any
 
 from app.models import OptionCandle
-
 
 SESSION_START = time(9, 15)
 SESSION_END = time(15, 25)
@@ -28,10 +26,7 @@ def _ema_series(values: list[float], period: int) -> list[float | None]:
     result[period - 1] = ema
 
     for index in range(period, len(values)):
-        ema = (
-            values[index] * multiplier
-            + ema * (1 - multiplier)
-        )
+        ema = values[index] * multiplier + ema * (1 - multiplier)
         result[index] = ema
 
     return result
@@ -46,14 +41,8 @@ def _rsi_series(
     if len(closes) <= period:
         return result
 
-    gains = [
-        max(closes[i] - closes[i - 1], 0.0)
-        for i in range(1, len(closes))
-    ]
-    losses = [
-        max(closes[i - 1] - closes[i], 0.0)
-        for i in range(1, len(closes))
-    ]
+    gains = [max(closes[i] - closes[i - 1], 0.0) for i in range(1, len(closes))]
+    losses = [max(closes[i - 1] - closes[i], 0.0) for i in range(1, len(closes))]
 
     avg_gain = sum(gains[:period]) / period
     avg_loss = sum(losses[:period]) / period
@@ -70,13 +59,9 @@ def _rsi_series(
     for index in range(period + 1, len(closes)):
         change_index = index - 1
 
-        avg_gain = (
-            avg_gain * (period - 1) + gains[change_index]
-        ) / period
+        avg_gain = (avg_gain * (period - 1) + gains[change_index]) / period
 
-        avg_loss = (
-            avg_loss * (period - 1) + losses[change_index]
-        ) / period
+        avg_loss = (avg_loss * (period - 1) + losses[change_index]) / period
 
         result[index] = calculate_value(avg_gain, avg_loss)
 
@@ -106,13 +91,11 @@ def _atr_series(
             )
         )
 
-    atr = sum(true_ranges[1:period + 1]) / period
+    atr = sum(true_ranges[1 : period + 1]) / period
     result[period] = atr
 
     for index in range(period + 1, len(candles)):
-        atr = (
-            atr * (period - 1) + true_ranges[index]
-        ) / period
+        atr = (atr * (period - 1) + true_ranges[index]) / period
 
         result[index] = atr
 
@@ -128,17 +111,13 @@ def _rolling_volatility(
     returns: list[float] = [0.0]
 
     for index in range(1, len(closes)):
-        returns.append(
-            (closes[index] / closes[index - 1]) - 1
-        )
+        returns.append((closes[index] / closes[index - 1]) - 1)
 
     for index in range(period, len(closes)):
-        window = returns[index - period + 1:index + 1]
+        window = returns[index - period + 1 : index + 1]
         mean = sum(window) / period
 
-        variance = sum(
-            (value - mean) ** 2 for value in window
-        ) / period
+        variance = sum((value - mean) ** 2 for value in window) / period
 
         result[index] = sqrt(variance)
 
@@ -157,8 +136,7 @@ def generate_option_features(
         raise ValueError("limit must be greater than zero")
 
     rows = (
-        OptionCandle.query
-        .filter_by(
+        OptionCandle.query.filter_by(
             option_contract_id=option_contract_id,
             interval="5m",
         )
@@ -168,10 +146,7 @@ def generate_option_features(
 
     # Exclude candles outside regular NSE trading hours before
     # calculating any indicators.
-    rows = [
-        row for row in rows
-        if _is_regular_session_candle(row.timestamp)
-    ]
+    rows = [row for row in rows if _is_regular_session_candle(row.timestamp)]
 
     if limit is not None:
         rows = rows[-limit:]
@@ -194,17 +169,10 @@ def generate_option_features(
     closes = [candle["close"] for candle in candles]
 
     is_flat_candles = [
-        candle["open"]
-        == candle["high"]
-        == candle["low"]
-        == candle["close"]
-        for candle in candles
+        candle["open"] == candle["high"] == candle["low"] == candle["close"] for candle in candles
     ]
 
-    is_zero_volumes = [
-        candle["volume"] == 0
-        for candle in candles
-    ]
+    is_zero_volumes = [candle["volume"] == 0 for candle in candles]
 
     is_nonflat_zero_volumes = [
         is_zero and not is_flat
@@ -215,11 +183,7 @@ def generate_option_features(
     ]
 
     reliable_volumes = [
-        (
-            candle["volume"]
-            if not is_nonflat_zero
-            else None
-        )
+        (candle["volume"] if not is_nonflat_zero else None)
         for candle, is_nonflat_zero in zip(
             candles,
             is_nonflat_zero_volumes,
@@ -234,17 +198,11 @@ def generate_option_features(
     macd_slow = _ema_series(closes, 26)
 
     macd_values = [
-        (
-            fast - slow
-            if fast is not None and slow is not None
-            else None
-        )
+        (fast - slow if fast is not None and slow is not None else None)
         for fast, slow in zip(macd_fast, macd_slow)
     ]
 
-    macd_signal_input = [
-        value for value in macd_values if value is not None
-    ]
+    macd_signal_input = [value for value in macd_values if value is not None]
 
     macd_signal_values = _ema_series(macd_signal_input, 9)
 
@@ -261,16 +219,12 @@ def generate_option_features(
     features = []
 
     for index, candle in enumerate(candles):
-        previous_close = (
-            closes[index - 1] if index > 0 else None
-        )
+        previous_close = closes[index - 1] if index > 0 else None
 
         average_volume = None
 
         previous_volumes = [
-            volume
-            for volume in reliable_volumes[max(0, index - 20):index]
-            if volume is not None
+            volume for volume in reliable_volumes[max(0, index - 20) : index] if volume is not None
         ]
 
         if len(previous_volumes) == 20:
@@ -303,16 +257,11 @@ def generate_option_features(
                 "close": candle["close"],
                 "volume": candle["volume"],
                 "return_1": (
-                    candle["close"] / previous_close - 1
-                    if previous_close is not None
-                    else None
+                    candle["close"] / previous_close - 1 if previous_close is not None else None
                 ),
                 "candle_body": candle["close"] - candle["open"],
                 "candle_range": candle["high"] - candle["low"],
-                "candle_range_pct": (
-                    (candle["high"] - candle["low"])
-                    / candle["close"]
-                ),
+                "candle_range_pct": ((candle["high"] - candle["low"]) / candle["close"]),
                 "ema_9": ema_9[index],
                 "ema_20": ema_20[index],
                 "ema_50": ema_50[index],
@@ -320,9 +269,7 @@ def generate_option_features(
                 "macd": macd,
                 "macd_signal": macd_sig,
                 "macd_histogram": (
-                    macd - macd_sig
-                    if macd is not None and macd_sig is not None
-                    else None
+                    macd - macd_sig if macd is not None and macd_sig is not None else None
                 ),
                 "atr_14": atr_14[index],
                 "volatility_20": volatility_20[index],
@@ -331,11 +278,7 @@ def generate_option_features(
                 "is_zero_volume": is_zero_volume,
                 "is_flat_candle": is_flat,
                 "is_nonflat_zero_volume": is_nonflat_zero_volume,
-                "volume_quality": (
-                    "unreliable"
-                    if is_nonflat_zero_volume
-                    else "valid"
-                ),
+                "volume_quality": ("unreliable" if is_nonflat_zero_volume else "valid"),
             }
         )
 

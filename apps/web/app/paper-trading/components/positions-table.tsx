@@ -22,9 +22,7 @@ export function PositionsTable({ positions = [] }: PositionsTableProps) {
     return (
       <div className="rounded-lg shadow-lg bg-white p-6">
         <h2 className="text-lg font-semibold">Open Positions</h2>
-        <p className="mt-4 text-sm text-gray-500">
-          You don&apos;t have any open positions.
-        </p>
+        <p className="mt-4 text-sm text-gray-500">You don&apos;t have any open positions.</p>
       </div>
     );
   }
@@ -62,18 +60,10 @@ export function PositionsTable({ positions = [] }: PositionsTableProps) {
                 <tr key={index} className="border-b last:border-0">
                   <td className="px-3 py-4 font-medium">{position.symbol}</td>
                   <td className="px-3 py-4 text-right">{position.quantity}</td>
-                  <td className="px-3 py-4 text-right">
-                    {formatPrice(position.average_price)}
-                  </td>
-                  <td className="px-3 py-4 text-right">
-                    {formatPrice(position.current_price)}
-                  </td>
-                  <td className="px-3 py-4 text-right">
-                    {formatPrice(position.stop_loss)}
-                  </td>
-                  <td className="px-3 py-4 text-right">
-                    {formatPrice(position.target_price)}
-                  </td>
+                  <td className="px-3 py-4 text-right">{formatPrice(position.average_price)}</td>
+                  <td className="px-3 py-4 text-right">{formatPrice(position.current_price)}</td>
+                  <td className="px-3 py-4 text-right">{formatPrice(position.stop_loss)}</td>
+                  <td className="px-3 py-4 text-right">{formatPrice(position.target_price)}</td>
                   <td
                     className={`px-3 py-4 text-right font-medium ${
                       isProfit ? 'text-green-600' : 'text-red-600'

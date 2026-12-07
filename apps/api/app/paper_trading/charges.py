@@ -1,14 +1,13 @@
-from decimal import Decimal, ROUND_HALF_UP
-
+from decimal import ROUND_HALF_UP, Decimal
 
 # FYERS standard NSE equity-delivery assumptions
 BROKERAGE_CAP = Decimal("20")
-BROKERAGE_RATE = Decimal("0.003")       # 0.3%
-STT_RATE = Decimal("0.001")             # 0.1%
+BROKERAGE_RATE = Decimal("0.003")  # 0.3%
+STT_RATE = Decimal("0.001")  # 0.1%
 NSE_TRANSACTION_RATE = Decimal("0.000030699")  # 0.0030699%
-SEBI_RATE = Decimal("0.000001")         # ₹10 per crore
-STAMP_DUTY_RATE = Decimal("0.00015")    # 0.015%
-IPFT_RATE = Decimal("0.000000001")      # ₹0.01 per crore
+SEBI_RATE = Decimal("0.000001")  # ₹10 per crore
+STAMP_DUTY_RATE = Decimal("0.00015")  # 0.015%
+IPFT_RATE = Decimal("0.000000001")  # ₹0.01 per crore
 GST_RATE = Decimal("0.18")
 DP_CHARGE = Decimal("12.50")
 
@@ -49,25 +48,11 @@ def calculate_equity_delivery_charges(
     sebi_charges = turnover * SEBI_RATE
     ipft_charges = turnover * IPFT_RATE
 
-    stamp_duty = (
-        turnover * STAMP_DUTY_RATE
-        if side == "BUY"
-        else Decimal("0")
-    )
+    stamp_duty = turnover * STAMP_DUTY_RATE if side == "BUY" else Decimal("0")
 
-    dp_charges = (
-        DP_CHARGE
-        if side == "SELL"
-        else Decimal("0")
-    )
+    dp_charges = DP_CHARGE if side == "SELL" else Decimal("0")
 
-    gst = (
-        brokerage
-        + exchange_charges
-        + sebi_charges
-        + ipft_charges
-        + dp_charges
-    ) * GST_RATE
+    gst = (brokerage + exchange_charges + sebi_charges + ipft_charges + dp_charges) * GST_RATE
 
     total_charges = (
         brokerage

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -26,17 +26,18 @@ def make_candles(count=70, direction="up"):
             open_price = 100
             close_price = 100
 
-        candles.append({
-            "timestamp": (
-                datetime(2026, 10, 1, 9, 15, tzinfo=timezone.utc)
-                + timedelta(minutes=5 * index)
-            ),
-            "open": float(open_price),
-            "high": float(max(open_price, close_price) + 0.5),
-            "low": float(min(open_price, close_price) - 0.5),
-            "close": float(close_price),
-            "volume": 1000.0,
-        })
+        candles.append(
+            {
+                "timestamp": (
+                    datetime(2026, 10, 1, 9, 15, tzinfo=UTC) + timedelta(minutes=5 * index)
+                ),
+                "open": float(open_price),
+                "high": float(max(open_price, close_price) + 0.5),
+                "low": float(min(open_price, close_price) - 0.5),
+                "close": float(close_price),
+                "volume": 1000.0,
+            }
+        )
 
     return candles
 

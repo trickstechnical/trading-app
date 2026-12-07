@@ -1,4 +1,3 @@
-from datetime import datetime
 from zoneinfo import ZoneInfo
 
 INDIA_TZ = ZoneInfo("Asia/Kolkata")
@@ -43,9 +42,7 @@ def calculate_session_vwap(candles: list[dict]) -> float:
         if session_date != latest_session:
             continue
 
-        typical_price = (
-            candle["high"] + candle["low"] + candle["close"]
-        ) / 3
+        typical_price = (candle["high"] + candle["low"] + candle["close"]) / 3
 
         volume = candle["volume"]
 
@@ -89,9 +86,6 @@ def calculate_average_volume(
         raise ValueError(f"At least {period + 1} candles are required")
 
     # Exclude the current candle from the average.
-    previous_volumes = [
-        candle["volume"]
-        for candle in candles[-(period + 1):-1]
-    ]
+    previous_volumes = [candle["volume"] for candle in candles[-(period + 1) : -1]]
 
     return sum(previous_volumes) / period

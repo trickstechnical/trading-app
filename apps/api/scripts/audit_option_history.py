@@ -1,26 +1,19 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(
-    0,
-    str(Path(__file__).resolve().parents[1])
-)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import func, distinct
+from sqlalchemy import distinct, func
 
 from app import create_app
 from app.extensions import db
-from app.models import Instrument, OptionContract, OptionCandle
 from app.market_data.fyers_stream import PREFERRED_SYMBOLS
-
+from app.models import Instrument, OptionCandle, OptionContract
 
 app = create_app(start_paper_scheduler=False)
 
 with app.app_context():
-    preferred_symbols = {
-        symbol.split(":")[-1].removesuffix("-EQ")
-        for symbol in PREFERRED_SYMBOLS
-    }
+    preferred_symbols = {symbol.split(":")[-1].removesuffix("-EQ") for symbol in PREFERRED_SYMBOLS}
 
     rows = (
         db.session.query(
@@ -38,10 +31,7 @@ with app.app_context():
             OptionCandle,
             OptionCandle.option_contract_id == OptionContract.id,
         )
-        .filter(Instrument.symbol.in_([
-            f"NSE:{symbol}-EQ"
-            for symbol in preferred_symbols
-        ]))
+        .filter(Instrument.symbol.in_([f"NSE:{symbol}-EQ" for symbol in preferred_symbols]))
         .group_by(Instrument.symbol)
         .order_by(Instrument.symbol)
         .all()

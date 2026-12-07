@@ -1,9 +1,8 @@
-
 import logging
 
 from app.extensions import db
-from app.models import OptionCandle
 from app.market_data.candle_builder import Candle as LiveCandle
+from app.models import OptionCandle
 
 logger = logging.getLogger(__name__)
 

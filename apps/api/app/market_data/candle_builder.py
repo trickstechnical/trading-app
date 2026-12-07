@@ -1,7 +1,7 @@
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Callable
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 logger = logging.getLogger(__name__)
@@ -82,9 +82,7 @@ class FiveMinuteCandleBuilder:
         self.last_tick_timestamp[symbol] = tick_timestamp
 
         # Align candle start to a 5-minute boundary.
-        candle_start = (
-            tick_timestamp // CANDLE_SECONDS
-        ) * CANDLE_SECONDS
+        candle_start = (tick_timestamp // CANDLE_SECONDS) * CANDLE_SECONDS
 
         IST = ZoneInfo("Asia/Kolkata")
 
@@ -94,10 +92,7 @@ class FiveMinuteCandleBuilder:
         )
 
         # Calculate volume from cumulative daily volume.
-        volume_delta = self._get_volume_delta(
-            symbol,
-            message.get("vol_traded_today")
-        )
+        volume_delta = self._get_volume_delta(symbol, message.get("vol_traded_today"))
 
         current = self.current_candles.get(symbol)
 
@@ -140,11 +135,7 @@ class FiveMinuteCandleBuilder:
         current.close = price
         current.volume += volume_delta
 
-    def _get_volume_delta(
-        self,
-        symbol: str,
-        cumulative_volume: int | float | None
-    ) -> int:
+    def _get_volume_delta(self, symbol: str, cumulative_volume: int | float | None) -> int:
         if cumulative_volume is None:
             return 0
 

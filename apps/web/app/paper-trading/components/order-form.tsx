@@ -17,11 +17,7 @@ const currencyFormatter = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 2,
 });
 
-export function OrderForm({
-  availableBalance,
-  currentPrice,
-  positionQuantity,
-}: OrderFormProps) {
+export function OrderForm({ availableBalance, currentPrice, positionQuantity }: OrderFormProps) {
   const queryClient = useQueryClient();
 
   const [side, setSide] = useState<OrderSide>('BUY');
@@ -32,12 +28,9 @@ export function OrderForm({
   const [success, setSuccess] = useState('');
 
   const parsedQuantity = Number(quantity);
-  const isValidQuantity =
-    Number.isInteger(parsedQuantity) && parsedQuantity > 0;
+  const isValidQuantity = Number.isInteger(parsedQuantity) && parsedQuantity > 0;
 
-  const estimatedValue = isValidQuantity
-    ? parsedQuantity * currentPrice
-    : 0;
+  const estimatedValue = isValidQuantity ? parsedQuantity * currentPrice : 0;
 
   const hasSufficientBalance = estimatedValue <= availableBalance;
   const hasSufficientPosition = parsedQuantity <= positionQuantity;
@@ -84,9 +77,7 @@ export function OrderForm({
         queryKey: ['paper-trading', 'dashboard'],
       });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to place paper order.',
-      );
+      setError(err instanceof Error ? err.message : 'Unable to place paper order.');
     } finally {
       setIsSubmitting(false);
     }
@@ -108,9 +99,7 @@ export function OrderForm({
             setError('');
           }}
           className={`rounded-md border px-4 py-2 font-medium ${
-            side === 'BUY'
-              ? 'border-green-600 bg-green-600 text-white'
-              : 'border-gray-200'
+            side === 'BUY' ? 'border-green-600 bg-green-600 text-white' : 'border-gray-200'
           }`}
         >
           BUY
@@ -124,9 +113,7 @@ export function OrderForm({
             setError('');
           }}
           className={`rounded-md border px-4 py-2 font-medium ${
-            side === 'SELL'
-              ? 'border-red-600 bg-red-600 text-white'
-              : 'border-gray-200'
+            side === 'SELL' ? 'border-red-600 bg-red-600 text-white' : 'border-gray-200'
           }`}
         >
           SELL
@@ -163,9 +150,7 @@ export function OrderForm({
         </div>
         <div className="flex justify-between">
           <span className="text-gray-500">Estimated order value</span>
-          <span className="font-semibold">
-            {currencyFormatter.format(estimatedValue)}
-          </span>
+          <span className="font-semibold">{currencyFormatter.format(estimatedValue)}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-gray-500">Available balance</span>
@@ -179,9 +164,7 @@ export function OrderForm({
         )}
       </div>
 
-      {validationMessage && (
-        <p className="mt-3 text-sm text-red-600">{validationMessage}</p>
-      )}
+      {validationMessage && <p className="mt-3 text-sm text-red-600">{validationMessage}</p>}
 
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
       {success && <p className="mt-3 text-sm text-green-600">{success}</p>}
@@ -189,8 +172,8 @@ export function OrderForm({
       {isConfirming ? (
         <div className="mt-5 rounded-md border p-4">
           <p className="text-sm">
-            Confirm paper {side} of {parsedQuantity} SBIN shares for an
-            estimated value of {currencyFormatter.format(estimatedValue)}?
+            Confirm paper {side} of {parsedQuantity} SBIN shares for an estimated value of{' '}
+            {currencyFormatter.format(estimatedValue)}?
           </p>
           <div className="mt-4 flex gap-3">
             <button

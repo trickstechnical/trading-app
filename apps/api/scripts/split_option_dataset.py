@@ -1,13 +1,9 @@
-
 import csv
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-
-INPUT_PATH = Path(
-    "data/options_clean_binary_expanded_20261207.csv"
-)
+INPUT_PATH = Path("data/options_clean_binary_expanded_20261207.csv")
 
 OUTPUT_DIR = Path("data/ml/expanded_20261207")
 
@@ -34,20 +30,13 @@ def main():
     if not rows:
         raise ValueError("Input dataset is empty")
 
-    session_dates = sorted({
-        parse_timestamp(row["timestamp"]).date()
-        for row in rows
-    })
+    session_dates = sorted({parse_timestamp(row["timestamp"]).date() for row in rows})
 
     if len(session_dates) < 3:
         raise ValueError("Not enough trading sessions")
 
     train_cut = int(len(session_dates) * TRAIN_RATIO)
-    validation_cut = int(
-        len(session_dates) * (
-            TRAIN_RATIO + VALIDATION_RATIO
-        )
-    )
+    validation_cut = int(len(session_dates) * (TRAIN_RATIO + VALIDATION_RATIO))
 
     validation_start = session_dates[train_cut]
     test_start = session_dates[validation_cut]
@@ -113,18 +102,12 @@ def main():
     for split_name, split_rows in splits.items():
         labels = Counter(row["label"] for row in split_rows)
 
-        dates = sorted({
-            parse_timestamp(row["timestamp"]).date()
-            for row in split_rows
-        })
+        dates = sorted({parse_timestamp(row["timestamp"]).date() for row in split_rows})
 
         print(f"\n{split_name.upper()}")
         print("Rows:", len(split_rows))
         print("Trading sessions:", len(dates))
-        print("Unique contracts:", len({
-            row["option_contract_id"]
-            for row in split_rows
-        }))
+        print("Unique contracts:", len({row["option_contract_id"] for row in split_rows}))
         print("Stop labels:", labels["0"])
         print("Target labels:", labels["1"])
 

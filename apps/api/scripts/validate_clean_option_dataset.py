@@ -1,13 +1,9 @@
-
 import csv
 from collections import Counter, defaultdict
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
-
-CSV_PATH = Path(
-    "data/options_clean_binary_expanded_20261207.csv"
-)
+CSV_PATH = Path("data/options_clean_binary_expanded_20261207.csv")
 
 label_counts = Counter()
 status_counts = Counter()
@@ -44,9 +40,7 @@ with CSV_PATH.open("r", newline="", encoding="utf-8") as file:
     missing_headers = set(required_fields) - set(reader.fieldnames)
 
     if missing_headers:
-        raise ValueError(
-            f"Missing columns: {sorted(missing_headers)}"
-        )
+        raise ValueError(f"Missing columns: {sorted(missing_headers)}")
 
     for row in reader:
         total_rows += 1
@@ -68,9 +62,7 @@ with CSV_PATH.open("r", newline="", encoding="utf-8") as file:
 
         try:
             entry_timestamp = datetime.fromisoformat(timestamp)
-            outcome_timestamp = datetime.fromisoformat(
-                row["outcome_timestamp"]
-            )
+            outcome_timestamp = datetime.fromisoformat(row["outcome_timestamp"])
 
             chronology[contract_id].append(entry_timestamp)
 
@@ -99,23 +91,16 @@ with CSV_PATH.open("r", newline="", encoding="utf-8") as file:
             target = float(row["target_price"])
             stop = float(row["stop_price"])
 
-            if (
-                atr <= 0
-                or entry <= 0
-                or target <= entry
-                or stop >= entry
-            ):
+            if atr <= 0 or entry <= 0 or target <= entry or stop >= entry:
                 invalid_prices += 1
 
             if label == "1" and (
-                abs(target - (entry + 2 * atr)) > 0.0001
-                or abs(stop - (entry - atr)) > 0.0001
+                abs(target - (entry + 2 * atr)) > 0.0001 or abs(stop - (entry - atr)) > 0.0001
             ):
                 invalid_prices += 1
 
             if label == "0" and (
-                abs(target - (entry + 2 * atr)) > 0.0001
-                or abs(stop - (entry - atr)) > 0.0001
+                abs(target - (entry + 2 * atr)) > 0.0001 or abs(stop - (entry - atr)) > 0.0001
             ):
                 invalid_prices += 1
 
@@ -124,8 +109,7 @@ with CSV_PATH.open("r", newline="", encoding="utf-8") as file:
 
 
 non_chronological_contracts = sum(
-    timestamps != sorted(timestamps)
-    for timestamps in chronology.values()
+    timestamps != sorted(timestamps) for timestamps in chronology.values()
 )
 
 print("\nDATASET VALIDATION")
@@ -152,14 +136,8 @@ print(dict(missing_values))
 print("\nCONTRACT ROW DISTRIBUTION")
 
 if chronology:
-    print(
-        "Minimum rows:",
-        min(map(len, chronology.values()))
-    )
-    print(
-        "Maximum rows:",
-        max(map(len, chronology.values()))
-    )
+    print("Minimum rows:", min(map(len, chronology.values())))
+    print("Maximum rows:", max(map(len, chronology.values())))
 
 print("\nVALIDATION CHECKS")
 print("No duplicates:", duplicate_rows == 0)

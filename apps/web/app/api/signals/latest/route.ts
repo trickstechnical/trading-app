@@ -1,10 +1,8 @@
-
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
   try {
-    const symbol = request.nextUrl.searchParams.get('symbol')
-      || 'NSE:SBIN-EQ';
+    const symbol = request.nextUrl.searchParams.get('symbol') || 'NSE:SBIN-EQ';
 
     const response = await fetch(
       `${process.env.PAPER_TRADING_API_URL}/api/signals/latest?symbol=${encodeURIComponent(symbol)}`,
@@ -22,9 +20,6 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch {
-    return NextResponse.json(
-      { error: 'Unable to fetch latest trading signal.' },
-      { status: 502 },
-    );
+    return NextResponse.json({ error: 'Unable to fetch latest trading signal.' }, { status: 502 });
   }
 }

@@ -1,8 +1,6 @@
-
 from pathlib import Path
 
 import pandas as pd
-
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 ML_DIR = BASE_DIR / "data" / "ml"
@@ -19,11 +17,7 @@ def main():
         utc=True,
     )
 
-    df["trading_date"] = (
-        df["timestamp"]
-        .dt.tz_convert("Asia/Kolkata")
-        .dt.date
-    )
+    df["trading_date"] = df["timestamp"].dt.tz_convert("Asia/Kolkata").dt.date
 
     for threshold in [0.55, 0.60, 0.65]:
         trades = df[df["threshold"] == threshold].copy()
@@ -47,9 +41,7 @@ def main():
             expectancy=("gross_r", "mean"),
         )
 
-        daily["win_rate_pct"] = (
-            daily["wins"] / daily["trades"] * 100
-        )
+        daily["win_rate_pct"] = daily["wins"] / daily["trades"] * 100
 
         print(daily.round(3).to_string())
 
@@ -58,9 +50,7 @@ def main():
 
         trades["peak_r"] = trades["cumulative_r"].cummax()
 
-        trades["drawdown_r"] = (
-            trades["cumulative_r"] - trades["peak_r"]
-        )
+        trades["drawdown_r"] = trades["cumulative_r"] - trades["peak_r"]
 
         max_drawdown = trades["drawdown_r"].min()
 
@@ -80,20 +70,19 @@ def main():
             expectancy=("gross_r", "mean"),
         )
 
-        underlying["win_rate_pct"] = (
-            underlying["wins"] / underlying["trades"] * 100
-        )
+        underlying["win_rate_pct"] = underlying["wins"] / underlying["trades"] * 100
 
         print(
             underlying.sort_values(
                 "total_r",
                 ascending=False,
-            ).head(10).round(3).to_string()
+            )
+            .head(10)
+            .round(3)
+            .to_string()
         )
 
-        positive_underlyings = int(
-            (underlying["total_r"] > 0).sum()
-        )
+        positive_underlyings = int((underlying["total_r"] > 0).sum())
 
         print(
             "\nProfitable underlyings:",

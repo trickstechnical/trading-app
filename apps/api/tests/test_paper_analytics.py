@@ -27,9 +27,24 @@ def test_analytics_with_completed_trades(app, db, paper_account):
         db.session.commit()
 
     trades_data = [
-        {"pnl": Decimal("500.00"), "qty": 10, "entry": Decimal("100.00"), "exit": Decimal("150.00")},
-        {"pnl": Decimal("300.00"), "qty": 10, "entry": Decimal("100.00"), "exit": Decimal("130.00")},
-        {"pnl": Decimal("-200.00"), "qty": 10, "entry": Decimal("100.00"), "exit": Decimal("80.00")},
+        {
+            "pnl": Decimal("500.00"),
+            "qty": 10,
+            "entry": Decimal("100.00"),
+            "exit": Decimal("150.00"),
+        },
+        {
+            "pnl": Decimal("300.00"),
+            "qty": 10,
+            "entry": Decimal("100.00"),
+            "exit": Decimal("130.00"),
+        },
+        {
+            "pnl": Decimal("-200.00"),
+            "qty": 10,
+            "entry": Decimal("100.00"),
+            "exit": Decimal("80.00"),
+        },
     ]
 
     for index, data in enumerate(trades_data, start=1):
@@ -120,4 +135,3 @@ def test_analytics_with_only_winning_trades_returns_none_profit_factor(app, db, 
     assert result["winning_trades"] == 1
     assert result["losing_trades"] == 0
     assert result["profit_factor"] is None
-

@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import joblib
@@ -15,7 +14,6 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.utils.class_weight import compute_sample_weight
-
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 ML_DIR = BASE_DIR / "data" / "ml" / "expanded_20261207"
@@ -57,20 +55,13 @@ def load_dataset(path):
 
     missing = set(FEATURES + [TARGET]) - set(df.columns)
     if missing:
-        raise ValueError(
-            f"Missing columns in {path.name}: {sorted(missing)}"
-        )
+        raise ValueError(f"Missing columns in {path.name}: {sorted(missing)}")
 
     X = df[FEATURES].copy()
 
     for column in FEATURES:
         if column in ("is_zero_volume", "is_flat_candle"):
-            X[column] = (
-                X[column]
-                .astype("string")
-                .str.lower()
-                .map({"true": 1, "false": 0})
-            )
+            X[column] = X[column].astype("string").str.lower().map({"true": 1, "false": 0})
         else:
             X[column] = pd.to_numeric(
                 X[column],
@@ -83,9 +74,7 @@ def load_dataset(path):
     ).astype(int)
 
     if not y.isin([0, 1]).all():
-        raise ValueError(
-            f"Invalid labels found in {path.name}"
-        )
+        raise ValueError(f"Invalid labels found in {path.name}")
 
     return X, y
 
@@ -97,36 +86,15 @@ def evaluate_model(name, model, X, y):
     print(f"\n{name}")
     print("-" * 50)
     print(f"Rows: {len(y)}")
-    print(
-        f"Accuracy:          "
-        f"{accuracy_score(y, predictions):.4f}"
-    )
-    print(
-        f"Balanced accuracy: "
-        f"{balanced_accuracy_score(y, predictions):.4f}"
-    )
-    print(
-        f"Precision:         "
-        f"{precision_score(y, predictions, zero_division=0):.4f}"
-    )
-    print(
-        f"Recall:            "
-        f"{recall_score(y, predictions, zero_division=0):.4f}"
-    )
-    print(
-        f"F1:                "
-        f"{f1_score(y, predictions, zero_division=0):.4f}"
-    )
+    print(f"Accuracy:          {accuracy_score(y, predictions):.4f}")
+    print(f"Balanced accuracy: {balanced_accuracy_score(y, predictions):.4f}")
+    print(f"Precision:         {precision_score(y, predictions, zero_division=0):.4f}")
+    print(f"Recall:            {recall_score(y, predictions, zero_division=0):.4f}")
+    print(f"F1:                {f1_score(y, predictions, zero_division=0):.4f}")
 
     if y.nunique() == 2:
-        print(
-            f"ROC-AUC:           "
-            f"{roc_auc_score(y, probabilities):.4f}"
-        )
-        print(
-            f"Average precision: "
-            f"{average_precision_score(y, probabilities):.4f}"
-        )
+        print(f"ROC-AUC:           {roc_auc_score(y, probabilities):.4f}")
+        print(f"Average precision: {average_precision_score(y, probabilities):.4f}")
 
     print("Confusion matrix [stop, target]:")
     print(confusion_matrix(y, predictions, labels=[0, 1]))

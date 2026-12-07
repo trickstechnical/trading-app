@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import desc
@@ -11,7 +11,6 @@ from app.models import (
     PaperPosition,
     PaperTrade,
 )
-
 from app.paper_trading.charges import calculate_equity_delivery_charges
 from app.paper_trading.execution import get_exit_price
 
@@ -21,30 +20,19 @@ CANDLE_DURATION = timedelta(minutes=5)
 
 def monitor_positions() -> list[dict]:
     try:
-        account = (
-            PaperAccount.query
-            .filter_by(id=1)
-            .with_for_update()
-            .first()
-        )
+        account = PaperAccount.query.filter_by(id=1).with_for_update().first()
 
         if account is None:
             raise ValueError("Paper account not initialized")
 
-        positions = (
-            PaperPosition.query
-            .filter_by(account_id=1)
-            .with_for_update()
-            .all()
-        )
+        positions = PaperPosition.query.filter_by(account_id=1).with_for_update().all()
 
         results = []
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         for position in positions:
             candle = (
-                Candle.query
-                .filter_by(
+                Candle.query.filter_by(
                     instrument_id=position.instrument_id,
                     interval=CANDLE_INTERVAL,
                 )
@@ -58,9 +46,9 @@ def monitor_positions() -> list[dict]:
             timestamp = candle.timestamp
 
             if timestamp.tzinfo is None:
-                timestamp = timestamp.replace(tzinfo=timezone.utc)
+                timestamp = timestamp.replace(tzinfo=UTC)
             else:
-                timestamp = timestamp.astimezone(timezone.utc)
+                timestamp = timestamp.astimezone(UTC)
 
             if timestamp + CANDLE_DURATION > now:
                 continue
@@ -96,16 +84,9 @@ def monitor_positions() -> list[dict]:
                 / Decimal(position.quantity)
             )
 
-            gross_pnl = (
-                sell_value
-                - entry_price * quantity
-            )
+            gross_pnl = sell_value - entry_price * quantity
 
-            net_pnl = (
-                gross_pnl
-                - allocated_entry_charges
-                - sell_charges
-            )
+            net_pnl = gross_pnl - allocated_entry_charges - sell_charges
 
             order = PaperOrder(
                 account_id=account.id,
@@ -138,15 +119,17 @@ def monitor_positions() -> list[dict]:
             )
             db.session.add(trade)
 
-            results.append({
-                "instrument_id": position.instrument_id,
-                "quantity": quantity,
-                "exit_price": float(exit_price),
-                "gross_pnl": float(gross_pnl),
-                "net_pnl": float(net_pnl),
-                "realized_pnl": float(net_pnl),
-                "exit_reason": exit_reason,
-            })
+            results.append(
+                {
+                    "instrument_id": position.instrument_id,
+                    "quantity": quantity,
+                    "exit_price": float(exit_price),
+                    "gross_pnl": float(gross_pnl),
+                    "net_pnl": float(net_pnl),
+                    "realized_pnl": float(net_pnl),
+                    "exit_reason": exit_reason,
+                }
+            )
 
             db.session.delete(position)
 

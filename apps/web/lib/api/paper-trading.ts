@@ -1,5 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { PaperPosition, PaperTrade, PaperOrder, PerformanceStats, EquityPoint, PnlPoint } from "@/types/paper-trading";
+import { useQuery } from '@tanstack/react-query';
+import {
+  PaperPosition,
+  PaperTrade,
+  PaperOrder,
+  PerformanceStats,
+  EquityPoint,
+  PnlPoint,
+} from '@/types/paper-trading';
 
 export interface PaperDashboard {
   account: {
@@ -27,7 +34,7 @@ export interface PaperDashboard {
 export interface LatestSignal {
   symbol: string;
   interval: string;
-  signal: "BUY" | "SELL" | "WAIT";
+  signal: 'BUY' | 'SELL' | 'WAIT';
   buy_score: number;
   sell_score: number;
   entry_price: number | null;
@@ -78,14 +85,11 @@ export function usePaperDashboard() {
 }
 
 async function fetchLatestSignal(): Promise<LatestSignal> {
-  const response = await fetch(
-    "/api/signals/latest?symbol=NSE:SBIN-EQ",
-    { cache: "no-store" },
-  );
+  const response = await fetch('/api/signals/latest?symbol=NSE:SBIN-EQ', { cache: 'no-store' });
 
   if (!response.ok) {
     const result = await response.json();
-    throw new Error(result.error || "Failed to fetch latest signal.");
+    throw new Error(result.error || 'Failed to fetch latest signal.');
   }
 
   return response.json();
@@ -93,7 +97,7 @@ async function fetchLatestSignal(): Promise<LatestSignal> {
 
 export function useLatestSignal() {
   return useQuery({
-    queryKey: ["signals", "latest", "NSE:SBIN-EQ"],
+    queryKey: ['signals', 'latest', 'NSE:SBIN-EQ'],
     queryFn: fetchLatestSignal,
     staleTime: 5_000,
     refetchInterval: 10_000,

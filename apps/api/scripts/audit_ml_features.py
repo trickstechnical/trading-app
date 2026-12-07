@@ -1,8 +1,6 @@
-
 import csv
 from collections import Counter
 from pathlib import Path
-
 
 DATA_DIR = Path("data/ml")
 
@@ -44,16 +42,9 @@ def audit_file(filename):
     with path.open("r", newline="", encoding="utf-8") as file:
         reader = csv.DictReader(file)
 
-        feature_columns = [
-            column
-            for column in reader.fieldnames
-            if column not in EXCLUDED_COLUMNS
-        ]
+        feature_columns = [column for column in reader.fieldnames if column not in EXCLUDED_COLUMNS]
 
-        distinct = {
-            column: set()
-            for column in feature_columns
-        }
+        distinct = {column: set() for column in feature_columns}
 
         for row in reader:
             total_rows += 1
@@ -90,11 +81,7 @@ def audit_file(filename):
     print(dict(invalid_numeric))
 
     print("\nCONSTANT FEATURES")
-    print([
-        column
-        for column in feature_columns
-        if len(distinct[column]) <= 1
-    ])
+    print([column for column in feature_columns if len(distinct[column]) <= 1])
 
     return total_rows
 

@@ -1,9 +1,8 @@
-
 import logging
 
 from app.extensions import db
-from app.models import Candle, Instrument
 from app.market_data.candle_builder import Candle as LiveCandle
+from app.models import Candle, Instrument
 from app.strategy.signal_service import generate_and_save_signal
 
 logger = logging.getLogger(__name__)
@@ -13,9 +12,7 @@ def save_completed_candle(
     live_candle: LiveCandle,
     generate_signal: bool = True,
 ) -> None:
-    instrument = Instrument.query.filter_by(
-        symbol=live_candle.symbol
-    ).first()
+    instrument = Instrument.query.filter_by(symbol=live_candle.symbol).first()
 
     if instrument is None:
         logger.error("Instrument not found: %s", live_candle.symbol)

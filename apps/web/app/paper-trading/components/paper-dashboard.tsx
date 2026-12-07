@@ -1,25 +1,18 @@
-"use client";
+'use client';
 
-import { usePaperDashboard } from "@/lib/api/paper-trading";
-import { AccountSummary } from "./account-summary";
+import { usePaperDashboard } from '@/lib/api/paper-trading';
+import { AccountSummary } from './account-summary';
 import { PositionsTable } from './positions-table';
 import { OrdersTable } from './orders-table';
 import { TradesTable } from './trades-table';
 import { PerformanceOverview } from './performance-overview';
 import { OrderForm } from './order-form';
-import { useLatestSignal } from "@/lib/api/paper-trading";
-import { SignalCard } from "./signal-card";
+import { useLatestSignal } from '@/lib/api/paper-trading';
+import { SignalCard } from './signal-card';
 
 export function PaperDashboard() {
-  const {
-  data,
-  isLoading,
-  isFetching,
-  isError,
-  error,
-  dataUpdatedAt,
-  refetch,
-} = usePaperDashboard();
+  const { data, isLoading, isFetching, isError, error, dataUpdatedAt, refetch } =
+    usePaperDashboard();
   const {
     data: latestSignal,
     isLoading: isSignalLoading,
@@ -32,24 +25,17 @@ export function PaperDashboard() {
   }
 
   if (isError) {
-    return (
-      <p className="text-red-500">
-        {error.message}
-      </p>
-    );
+    return <p className="text-red-500">{error.message}</p>;
   }
 
   if (!data) {
     return null;
   }
 
-  const sbinPosition = (data.positions ?? []).find(
-    (position) => position.symbol === 'NSE:SBIN-EQ',
-  );
+  const sbinPosition = (data.positions ?? []).find((position) => position.symbol === 'NSE:SBIN-EQ');
 
   return (
     <main className="space-y-6 p-6">
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Paper Trading Dashboard</h1>
@@ -81,23 +67,21 @@ export function PaperDashboard() {
       <AccountSummary account={data.account} />
 
       {isSignalLoading ? (
-          <p className="text-sm text-gray-500">Loading latest signal...</p>
-        ) : isSignalError ? (
-          <p className="text-sm text-red-500">
-            {signalError.message}
-          </p>
-        ) : latestSignal ? (
-          <SignalCard signal={latestSignal} />
-        ) : null}
+        <p className="text-sm text-gray-500">Loading latest signal...</p>
+      ) : isSignalError ? (
+        <p className="text-sm text-red-500">{signalError.message}</p>
+      ) : latestSignal ? (
+        <SignalCard signal={latestSignal} />
+      ) : null}
 
       <PositionsTable positions={data.positions ?? []} />
 
-     <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <OrdersTable orders={data.recent_orders ?? []} />
         <TradesTable trades={data.recent_trades ?? []} />
-     </div>
+      </div>
 
-     <PerformanceOverview
+      <PerformanceOverview
         performance={data.performance}
         equityCurve={data.equity_curve ?? []}
         pnlHistory={data.pnl_history ?? []}

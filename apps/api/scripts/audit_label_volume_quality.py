@@ -1,4 +1,3 @@
-
 import sys
 from pathlib import Path
 
@@ -8,20 +7,14 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 
 from app import create_app, db
-from app.models import Instrument, OptionCandle, OptionContract
 from app.market_data.fyers_stream import PREFERRED_SYMBOLS
-from app.options.labels import generate_option_labels
+from app.models import Instrument, OptionCandle, OptionContract
 from app.options.features import _is_regular_session_candle
+from app.options.labels import generate_option_labels
 
 
 def is_nonflat_zero_volume(candle):
-    return (
-        candle.volume == 0
-        and not (
-            candle.open == candle.high
-            == candle.low == candle.close
-        )
-    )
+    return candle.volume == 0 and not (candle.open == candle.high == candle.low == candle.close)
 
 
 def main():
@@ -29,8 +22,7 @@ def main():
 
     with app.app_context():
         preferred_symbols = {
-            symbol.split(":")[-1].removesuffix("-EQ")
-            for symbol in PREFERRED_SYMBOLS
+            symbol.split(":")[-1].removesuffix("-EQ") for symbol in PREFERRED_SYMBOLS
         }
 
         contracts = (
@@ -54,14 +46,10 @@ def main():
         preferred_contracts = []
 
         for contract_id, underlying_symbol in contracts:
-            underlying = (
-                underlying_symbol.split(":")[-1].removesuffix("-EQ")
-            )
+            underlying = underlying_symbol.split(":")[-1].removesuffix("-EQ")
 
             if underlying in preferred_symbols:
-                preferred_contracts.append(
-                    (contract_id, underlying)
-                )
+                preferred_contracts.append((contract_id, underlying))
 
         contract_ids = [row[0] for row in preferred_contracts]
 
@@ -97,8 +85,7 @@ def main():
 
         for contract_id, underlying in eligible_contracts:
             candles = (
-                OptionCandle.query
-                .filter_by(
+                OptionCandle.query.filter_by(
                     option_contract_id=contract_id,
                     interval="5m",
                 )
@@ -123,10 +110,7 @@ def main():
 
                 entry_candle = candles_by_timestamp.get(timestamp)
 
-                bad_entry = (
-                    entry_candle is not None
-                    and is_nonflat_zero_volume(entry_candle)
-                )
+                bad_entry = entry_candle is not None and is_nonflat_zero_volume(entry_candle)
 
                 if bad_entry:
                     totals["nonflat_zero_volume_entries"] += 1
@@ -141,9 +125,7 @@ def main():
                     future_offsets = range(1, 4)
 
                 future_candles = [
-                    candles_by_timestamp.get(
-                        timestamp + timedelta(minutes=5 * offset)
-                    )
+                    candles_by_timestamp.get(timestamp + timedelta(minutes=5 * offset))
                     for offset in future_offsets
                 ]
 
@@ -155,11 +137,7 @@ def main():
                 totals["complete_future_windows"] += 1
                 by_status[status]["complete_window"] += 1
 
-                bad_future = [
-                    candle
-                    for candle in future_candles
-                    if is_nonflat_zero_volume(candle)
-                ]
+                bad_future = [candle for candle in future_candles if is_nonflat_zero_volume(candle)]
 
                 has_bad_future = bool(bad_future)
 
@@ -171,9 +149,7 @@ def main():
                     by_status[status]["bad_future_exposures"] += len(bad_future)
 
                     for candle in bad_future:
-                        unique_bad_future_candles.add(
-                            (contract_id, candle.timestamp)
-                        )
+                        unique_bad_future_candles.add((contract_id, candle.timestamp))
 
                 if status in ("target_hit", "stop_hit"):
                     totals["resolved_rows"] += 1
@@ -223,16 +199,8 @@ def main():
         print("Clean resolved rows:", clean)
 
         if resolved:
-            print(
-                "Affected percentage: {:.2f}%".format(
-                    affected / resolved * 100
-                )
-            )
-            print(
-                "Clean percentage: {:.2f}%".format(
-                    clean / resolved * 100
-                )
-            )
+            print(f"Affected percentage: {affected / resolved * 100:.2f}%")
+            print(f"Clean percentage: {clean / resolved * 100:.2f}%")
 
 
 if __name__ == "__main__":

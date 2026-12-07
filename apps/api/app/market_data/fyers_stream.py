@@ -1,4 +1,3 @@
-
 import logging
 import os
 import threading
@@ -9,7 +8,6 @@ from zoneinfo import ZoneInfo
 from fyers_apiv3.FyersWebsocket import data_ws
 
 from app.extensions import db
-from app.models import Candle, Instrument, OptionContract
 from app.market_data.candle_builder import FiveMinuteCandleBuilder
 from app.market_data.candle_persistence import save_completed_candle
 from app.market_data.option_candle_persistence import (
@@ -18,6 +16,7 @@ from app.market_data.option_candle_persistence import (
 from app.market_data.option_snapshot_persistence import (
     save_option_market_snapshot,
 )
+from app.models import Candle, Instrument, OptionContract
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +46,6 @@ PREFERRED_SYMBOLS = [
     "NSE:BANDHANBNK-EQ",
     "NSE:YESBANK-EQ",
     "NSE:RBLBANK-EQ",
-
     # NBFCs and financial services
     "NSE:BAJFINANCE-EQ",
     "NSE:BAJAJFINSV-EQ",
@@ -63,12 +61,10 @@ PREFERRED_SYMBOLS = [
     "NSE:LICHSGFIN-EQ",
     "NSE:LTF-EQ",
     "NSE:ABCAPITAL-EQ",
-
     # Insurance
     "NSE:HDFCLIFE-EQ",
     "NSE:SBILIFE-EQ",
     "NSE:ICICIPRULI-EQ",
-
     # Other requested stocks
     "NSE:LODHA-EQ",
     "NSE:LAURUSLABS-EQ",
@@ -104,15 +100,9 @@ def get_stream_symbols() -> list[str]:
         )
     }
 
-    selected_symbols = [
-        symbol
-        for symbol in PREFERRED_SYMBOLS
-        if symbol in eligible_symbols
-    ]
+    selected_symbols = [symbol for symbol in PREFERRED_SYMBOLS if symbol in eligible_symbols]
 
-    stream_symbols = list(
-        dict.fromkeys(BASE_SYMBOLS + selected_symbols)
-    )
+    stream_symbols = list(dict.fromkeys(BASE_SYMBOLS + selected_symbols))
 
     if len(stream_symbols) > MAX_SYMBOL_SUBSCRIPTIONS:
         logger.warning(
@@ -122,8 +112,7 @@ def get_stream_symbols() -> list[str]:
         stream_symbols = stream_symbols[:MAX_SYMBOL_SUBSCRIPTIONS]
 
     logger.info(
-        "Prepared %d underlying subscriptions. "
-        "Eligible preferred stocks: %d",
+        "Prepared %d underlying subscriptions. Eligible preferred stocks: %d",
         len(stream_symbols),
         len(selected_symbols),
     )
@@ -142,19 +131,13 @@ def get_atm_option_contracts(
     today = datetime.now(IST).date()
     selected_contracts = []
 
-    stock_symbols = [
-        symbol
-        for symbol in underlying_symbols
-        if symbol.endswith("-EQ")
-    ]
+    stock_symbols = [symbol for symbol in underlying_symbols if symbol.endswith("-EQ")]
 
     for underlying_symbol in stock_symbols:
         if len(selected_contracts) // 2 >= max_pairs:
             break
 
-        instrument = Instrument.query.filter_by(
-            symbol=underlying_symbol
-        ).first()
+        instrument = Instrument.query.filter_by(symbol=underlying_symbol).first()
 
         if not instrument:
             logger.warning(
@@ -164,8 +147,7 @@ def get_atm_option_contracts(
             continue
 
         latest_candle = (
-            Candle.query
-            .filter_by(
+            Candle.query.filter_by(
                 instrument_id=instrument.id,
                 interval="5m",
             )
@@ -175,8 +157,7 @@ def get_atm_option_contracts(
 
         if not latest_candle or latest_candle.close <= 0:
             logger.info(
-                "Skipping option selection for %s: "
-                "no valid underlying candle",
+                "Skipping option selection for %s: no valid underlying candle",
                 underlying_symbol,
             )
             continue
@@ -184,8 +165,7 @@ def get_atm_option_contracts(
         underlying_price = Decimal(str(latest_candle.close))
 
         contracts = (
-            OptionContract.query
-            .filter(
+            OptionContract.query.filter(
                 OptionContract.underlying_instrument_id == instrument.id,
                 OptionContract.expiry_date >= today,
                 OptionContract.tradable.is_(True),
@@ -201,9 +181,7 @@ def get_atm_option_contracts(
             strike = Decimal(str(contract.strike_price))
             key = (contract.expiry_date, strike)
 
-            grouped_contracts.setdefault(key, {})[
-                contract.option_type
-            ] = contract
+            grouped_contracts.setdefault(key, {})[contract.option_type] = contract
 
         valid_pairs = [
             (expiry, strike, pair["CE"], pair["PE"])
@@ -218,15 +196,9 @@ def get_atm_option_contracts(
             )
             continue
 
-        nearest_expiry = min(
-            pair[0] for pair in valid_pairs
-        )
+        nearest_expiry = min(pair[0] for pair in valid_pairs)
 
-        expiry_pairs = [
-            pair
-            for pair in valid_pairs
-            if pair[0] == nearest_expiry
-        ]
+        expiry_pairs = [pair for pair in valid_pairs if pair[0] == nearest_expiry]
 
         selected_pair = min(
             expiry_pairs,
@@ -235,14 +207,15 @@ def get_atm_option_contracts(
 
         _, strike, ce_contract, pe_contract = selected_pair
 
-        selected_contracts.extend([
-            ce_contract,
-            pe_contract,
-        ])
+        selected_contracts.extend(
+            [
+                ce_contract,
+                pe_contract,
+            ]
+        )
 
         logger.info(
-            "Selected option pair | %s | Expiry=%s | "
-            "Strike=%s | CE=%s | PE=%s | Underlying=%s",
+            "Selected option pair | %s | Expiry=%s | Strike=%s | CE=%s | PE=%s | Underlying=%s",
             underlying_symbol,
             nearest_expiry,
             strike,
@@ -282,30 +255,17 @@ def start_fyers_websocket(app):
             max_option_pairs,
         )
 
-        initial_option_symbols = [
-            contract.symbol for contract in initial_contracts
-        ]
+        initial_option_symbols = [contract.symbol for contract in initial_contracts]
 
-        option_contract_ids = {
-            contract.symbol: contract.id
-            for contract in initial_contracts
-        }
+        option_contract_ids = {contract.symbol: contract.id for contract in initial_contracts}
 
-    all_stream_symbols = list(
-        dict.fromkeys(
-            underlying_symbols + initial_option_symbols
-        )
-    )
+    all_stream_symbols = list(dict.fromkeys(underlying_symbols + initial_option_symbols))
 
     if len(all_stream_symbols) > MAX_SYMBOL_SUBSCRIPTIONS:
-        raise RuntimeError(
-            f"FYERS subscription limit exceeded: "
-            f"{len(all_stream_symbols)} symbols"
-        )
+        raise RuntimeError(f"FYERS subscription limit exceeded: {len(all_stream_symbols)} symbols")
 
     logger.info(
-        "Initial WebSocket subscriptions | "
-        "Underlying=%d | Options=%d | Total=%d",
+        "Initial WebSocket subscriptions | Underlying=%d | Options=%d | Total=%d",
         len(underlying_symbols),
         len(initial_option_symbols),
         len(all_stream_symbols),
@@ -336,8 +296,7 @@ def start_fyers_websocket(app):
                 )
 
             logger.info(
-                "Completed underlying candle | %s | %s | "
-                "O=%s H=%s L=%s C=%s V=%s",
+                "Completed underlying candle | %s | %s | O=%s H=%s L=%s C=%s V=%s",
                 candle.symbol,
                 candle.timestamp,
                 candle.open,
@@ -371,8 +330,7 @@ def start_fyers_websocket(app):
                 )
 
             logger.info(
-                "Completed option candle | %s | %s | "
-                "O=%s H=%s L=%s C=%s V=%s",
+                "Completed option candle | %s | %s | O=%s H=%s L=%s C=%s V=%s",
                 candle.symbol,
                 candle.timestamp,
                 candle.open,
@@ -387,13 +345,9 @@ def start_fyers_websocket(app):
                 candle.symbol,
             )
 
-    underlying_candle_builder = FiveMinuteCandleBuilder(
-        on_candle=on_underlying_candle_completed
-    )
+    underlying_candle_builder = FiveMinuteCandleBuilder(on_candle=on_underlying_candle_completed)
 
-    option_candle_builder = FiveMinuteCandleBuilder(
-        on_candle=on_option_candle_completed
-    )
+    option_candle_builder = FiveMinuteCandleBuilder(on_candle=on_option_candle_completed)
 
     def repair_sdk_channel_bookkeeping(socket, added_tokens=None):
         """
@@ -401,16 +355,12 @@ def start_fyers_websocket(app):
         subscribe() method overwrites scrips_count for the channel.
         """
 
-        existing_tokens = set(
-            socket.scrips_count.get(FYERS_DATA_CHANNEL, [])
-        )
+        existing_tokens = set(socket.scrips_count.get(FYERS_DATA_CHANNEL, []))
 
         if added_tokens:
             existing_tokens.update(added_tokens)
 
-        socket.scrips_count[FYERS_DATA_CHANNEL] = list(
-            existing_tokens
-        )
+        socket.scrips_count[FYERS_DATA_CHANNEL] = list(existing_tokens)
 
     def on_connect():
         logger.info("Connected to FYERS WebSocket")
@@ -432,8 +382,7 @@ def start_fyers_websocket(app):
                     active_symbols.update(symbols_to_subscribe)
 
                 logger.info(
-                    "Subscription requested | Total=%d | "
-                    "Underlying=%d | Options=%d",
+                    "Subscription requested | Total=%d | Underlying=%d | Options=%d",
                     len(symbols_to_subscribe),
                     len(underlying_symbols),
                     len(symbols_to_subscribe) - len(underlying_symbols),
@@ -442,9 +391,7 @@ def start_fyers_websocket(app):
             socket.keep_running()
 
         except Exception:
-            logger.exception(
-                "Failed to subscribe to FYERS symbols"
-            )
+            logger.exception("Failed to subscribe to FYERS symbols")
             raise
 
     def on_message(message):
@@ -477,9 +424,7 @@ def start_fyers_websocket(app):
 
         if message_type == "unsub":
             if message.get("s") == "ok":
-                logger.info(
-                    "FYERS unsubscription acknowledged"
-                )
+                logger.info("FYERS unsubscription acknowledged")
                 unsubscribe_ack_event.set()
             else:
                 logger.error(
@@ -547,8 +492,7 @@ def start_fyers_websocket(app):
 
         if isinstance(error, dict) and error.get("code") == -99:
             logger.critical(
-                "FYERS access token expired. "
-                "Generate a new token and restart the WebSocket."
+                "FYERS access token expired. Generate a new token and restart the WebSocket."
             )
 
     def on_close(message):
@@ -602,22 +546,14 @@ def start_fyers_websocket(app):
         # Do not remove existing options because of a temporary
         # missing-data or contract-selection problem.
         if not new_contracts:
-            logger.warning(
-                "Option refresh returned no contracts. "
-                "Keeping existing subscriptions."
-            )
+            logger.warning("Option refresh returned no contracts. Keeping existing subscriptions.")
             return
 
-        new_contract_ids = {
-            contract.symbol: contract.id
-            for contract in new_contracts
-        }
+        new_contract_ids = {contract.symbol: contract.id for contract in new_contracts}
 
         new_option_symbols = set(new_contract_ids)
 
-        new_desired_symbols = (
-            set(underlying_symbols) | new_option_symbols
-        )
+        new_desired_symbols = set(underlying_symbols) | new_option_symbols
 
         if len(new_desired_symbols) > MAX_SYMBOL_SUBSCRIPTIONS:
             logger.error(
@@ -628,19 +564,13 @@ def start_fyers_websocket(app):
 
         with subscription_lock:
             if not socket.is_connected():
-                logger.warning(
-                    "Skipping option refresh: WebSocket is disconnected"
-                )
+                logger.warning("Skipping option refresh: WebSocket is disconnected")
                 return
 
             with state_lock:
-                removed_symbols = (
-                    active_symbols - new_desired_symbols
-                )
+                removed_symbols = active_symbols - new_desired_symbols
 
-                added_symbols = (
-                    new_desired_symbols - active_symbols
-                )
+                added_symbols = new_desired_symbols - active_symbols
 
                 logger.info(
                     "Option subscription additions: %s",
@@ -653,9 +583,7 @@ def start_fyers_websocket(app):
                 )
 
             if not removed_symbols and not added_symbols:
-                logger.debug(
-                    "Option subscriptions unchanged"
-                )
+                logger.debug("Option subscriptions unchanged")
                 return
 
             logger.info(
@@ -674,12 +602,9 @@ def start_fyers_websocket(app):
                         data_type="SymbolUpdate",
                     )
 
-                    if not unsubscribe_ack_event.wait(
-                        timeout=UNSUBSCRIBE_ACK_TIMEOUT
-                    ):
+                    if not unsubscribe_ack_event.wait(timeout=UNSUBSCRIBE_ACK_TIMEOUT):
                         logger.error(
-                            "Unsubscribe acknowledgement timed out. "
-                            "Skipping new subscriptions."
+                            "Unsubscribe acknowledgement timed out. Skipping new subscriptions."
                         )
                         return
 
@@ -694,14 +619,10 @@ def start_fyers_websocket(app):
                         )
                     )
 
-                    socket.scrips_count[FYERS_DATA_CHANNEL] = list(
-                        current_tokens - removed_tokens
-                    )
+                    socket.scrips_count[FYERS_DATA_CHANNEL] = list(current_tokens - removed_tokens)
 
                     with state_lock:
-                        active_symbols.difference_update(
-                            removed_symbols
-                        )
+                        active_symbols.difference_update(removed_symbols)
 
                         for symbol in removed_symbols:
                             option_contract_ids.pop(symbol, None)
@@ -713,9 +634,7 @@ def start_fyers_websocket(app):
                     )
 
                 except Exception:
-                    logger.exception(
-                        "Failed to unsubscribe old option contracts"
-                    )
+                    logger.exception("Failed to unsubscribe old option contracts")
                     return
 
             # Add replacement option contracts.
@@ -724,9 +643,7 @@ def start_fyers_websocket(app):
                     with state_lock:
                         for symbol in added_symbols:
                             if symbol in new_contract_ids:
-                                option_contract_ids[symbol] = (
-                                    new_contract_ids[symbol]
-                                )
+                                option_contract_ids[symbol] = new_contract_ids[symbol]
                                 option_symbol_set.add(symbol)
 
                     previous_tokens = set(
@@ -741,9 +658,7 @@ def start_fyers_websocket(app):
                         data_type="SymbolUpdate",
                     )
 
-                    new_tokens = set(
-                        socket.channel_symbol.keys()
-                    )
+                    new_tokens = set(socket.channel_symbol.keys())
 
                     repair_sdk_channel_bookkeeping(
                         socket,
@@ -759,9 +674,7 @@ def start_fyers_websocket(app):
                     )
 
                 except Exception:
-                    logger.exception(
-                        "Failed to subscribe to replacement contracts"
-                    )
+                    logger.exception("Failed to subscribe to replacement contracts")
                     return
 
             with state_lock:
@@ -774,8 +687,7 @@ def start_fyers_websocket(app):
                     option_symbol_set.add(symbol)
 
             logger.info(
-                "Dynamic option refresh completed | "
-                "Underlying=%d | Options=%d | Total=%d",
+                "Dynamic option refresh completed | Underlying=%d | Options=%d | Total=%d",
                 len(underlying_symbols),
                 len(new_option_symbols),
                 len(new_desired_symbols),
@@ -783,8 +695,7 @@ def start_fyers_websocket(app):
 
     def option_subscription_refresh_loop():
         logger.info(
-            "Dynamic option subscription manager started | "
-            "Refresh interval=%d seconds",
+            "Dynamic option subscription manager started | Refresh interval=%d seconds",
             OPTION_REFRESH_SECONDS,
         )
 
@@ -792,9 +703,7 @@ def start_fyers_websocket(app):
             try:
                 refresh_option_subscriptions()
             except Exception:
-                logger.exception(
-                    "Unexpected error in option subscription manager"
-                )
+                logger.exception("Unexpected error in option subscription manager")
 
     logger.info(
         "Starting FYERS WebSocket with %d total subscriptions",

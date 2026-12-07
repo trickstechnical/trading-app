@@ -1,4 +1,3 @@
-
 import json
 import logging
 
@@ -14,8 +13,7 @@ MINIMUM_CANDLES = 60
 
 def generate_and_save_signal(instrument_id: int) -> dict | None:
     candles = (
-        Candle.query
-        .filter_by(
+        Candle.query.filter_by(
             instrument_id=instrument_id,
             interval="5m",
         )
@@ -53,16 +51,10 @@ def generate_and_save_signal(instrument_id: int) -> dict | None:
 
         strategy_action = result["signal"]
 
-        action = (
-            "WAIT"
-            if strategy_action == "HOLD"
-            else strategy_action
-        )
+        action = "WAIT" if strategy_action == "HOLD" else strategy_action
 
         if action not in ("BUY", "SELL", "WAIT"):
-            raise ValueError(
-                f"Unsupported signal action: {action}"
-            )
+            raise ValueError(f"Unsupported signal action: {action}")
 
         # Store the complete strategy result as JSON.
         reason = json.dumps(result, default=str)

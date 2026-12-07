@@ -2,12 +2,9 @@ import { NextResponse } from 'next/server';
 
 export async function GET() {
   try {
-    const response = await fetch(
-      `${process.env.PAPER_TRADING_API_URL}/api/paper/dashboard`,
-      {
-        cache: 'no-store',
-      },
-    );
+    const response = await fetch(`${process.env.PAPER_TRADING_API_URL}/api/paper/dashboard`, {
+      cache: 'no-store',
+    });
 
     const data = await response.json();
 

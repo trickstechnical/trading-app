@@ -1,6 +1,5 @@
-
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from math import isfinite
 
 logger = logging.getLogger(__name__)
@@ -16,16 +15,12 @@ def validate_candle(candle: dict) -> dict:
     ts = candle["timestamp"]
 
     if isinstance(ts, (int, float)):
-        ts = datetime.fromtimestamp(ts, tz=timezone.utc)
+        ts = datetime.fromtimestamp(ts, tz=UTC)
     elif isinstance(ts, str):
         ts = datetime.fromisoformat(ts.replace("Z", "+00:00"))
-        ts = ts.replace(
-            tzinfo=ts.tzinfo or timezone.utc
-        ).astimezone(timezone.utc)
+        ts = ts.replace(tzinfo=ts.tzinfo or UTC).astimezone(UTC)
     elif isinstance(ts, datetime):
-        ts = ts.replace(
-            tzinfo=ts.tzinfo or timezone.utc
-        ).astimezone(timezone.utc)
+        ts = ts.replace(tzinfo=ts.tzinfo or UTC).astimezone(UTC)
     else:
         raise ValueError("Invalid candle timestamp")
 
@@ -86,7 +81,4 @@ def validate_candles(candles: list[dict], symbol: str = "UNKNOWN") -> list[dict]
             len(candles),
         )
 
-    return [
-        by_timestamp[key]
-        for key in sorted(by_timestamp)
-    ]
+    return [by_timestamp[key] for key in sorted(by_timestamp)]

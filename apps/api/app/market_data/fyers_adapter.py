@@ -1,7 +1,6 @@
-
 import os
 import time as time_module
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from app.market_data.base import MarketDataAdapter
@@ -24,16 +23,12 @@ class FyersAdapter(MarketDataAdapter):
         token = access_token or os.getenv("FYERS_ACCESS_TOKEN")
 
         if not self.client_id or not token:
-            raise RuntimeError(
-                "Set FYERS_CLIENT_ID and FYERS_ACCESS_TOKEN."
-            )
+            raise RuntimeError("Set FYERS_CLIENT_ID and FYERS_ACCESS_TOKEN.")
 
         try:
             from fyers_apiv3 import fyersModel
         except ImportError as exc:
-            raise RuntimeError(
-                "Install FYERS SDK: pip install fyers-apiv3"
-            ) from exc
+            raise RuntimeError("Install FYERS SDK: pip install fyers-apiv3") from exc
 
         self.client = fyersModel.FyersModel(
             client_id=self.client_id,
@@ -41,7 +36,7 @@ class FyersAdapter(MarketDataAdapter):
             is_async=False,
             log_path="",
         )
- 
+
     def fetch_candles(
         self,
         symbol: str,
@@ -50,9 +45,7 @@ class FyersAdapter(MarketDataAdapter):
         resolution: str = "5",
     ) -> list[dict[str, Any]]:
         if end_date < start_date:
-            raise ValueError(
-                "end_date must be on or after start_date"
-            )
+            raise ValueError("end_date must be on or after start_date")
 
         result = []
         chunk_start = start_date
@@ -70,17 +63,14 @@ class FyersAdapter(MarketDataAdapter):
             start_dt = datetime.combine(
                 chunk_start,
                 time.min,
-                tzinfo=timezone.utc,
+                tzinfo=UTC,
             )
 
-            end_dt = (
-                datetime.combine(
-                    chunk_end + timedelta(days=1),
-                    time.min,
-                    tzinfo=timezone.utc,
-                )
-                - timedelta(seconds=1)
-            )
+            end_dt = datetime.combine(
+                chunk_end + timedelta(days=1),
+                time.min,
+                tzinfo=UTC,
+            ) - timedelta(seconds=1)
 
             payload = {
                 "symbol": symbol,
@@ -99,17 +89,10 @@ class FyersAdapter(MarketDataAdapter):
 
                 response = self.client.history(data=payload)
 
-                if (
-                    isinstance(response, dict)
-                    and response.get("s") == "ok"
-                ):
+                if isinstance(response, dict) and response.get("s") == "ok":
                     break
 
-                error_code = (
-                    response.get("code")
-                    if isinstance(response, dict)
-                    else None
-                )
+                error_code = response.get("code") if isinstance(response, dict) else None
 
                 if str(error_code) == "-360":
                     if attempt >= max_rate_limit_retries:
@@ -131,26 +114,16 @@ class FyersAdapter(MarketDataAdapter):
                     time_module.sleep(rate_limit_wait)
                     continue
 
-                if (
-                    isinstance(response, dict)
-                    and response.get("s") == "no_data"
-                ):
-                    raise NoHistoricalDataError(
-                        f"No historical candles available for {symbol}."
-                    )
+                if isinstance(response, dict) and response.get("s") == "no_data":
+                    raise NoHistoricalDataError(f"No historical candles available for {symbol}.")
 
                 raise RuntimeError(
-                    f"FYERS history failed for {symbol}. "
-                    f"Full response: {response!r}"
+                    f"FYERS history failed for {symbol}. Full response: {response!r}"
                 )
 
-            if (
-                not isinstance(response, dict)
-                or response.get("s") != "ok"
-            ):
+            if not isinstance(response, dict) or response.get("s") != "ok":
                 raise RuntimeError(
-                    f"FYERS history failed for {symbol}. "
-                    f"Full response: {response!r}"
+                    f"FYERS history failed for {symbol}. Full response: {response!r}"
                 )
 
             for row in response.get("candles", []):
@@ -189,14 +162,10 @@ class FyersAdapter(MarketDataAdapter):
         """
 
         if not underlying_symbol:
-            raise ValueError(
-                "underlying_symbol is required."
-            )
+            raise ValueError("underlying_symbol is required.")
 
         if not 1 <= strike_count <= 50:
-            raise ValueError(
-                "strike_count must be between 1 and 50."
-            )
+            raise ValueError("strike_count must be between 1 and 50.")
 
         payload = {
             "symbol": underlying_symbol,
@@ -213,31 +182,25 @@ class FyersAdapter(MarketDataAdapter):
         response = self.client.optionchain(data=payload)
 
         if not isinstance(response, dict):
-            raise RuntimeError(
-                "Invalid FYERS option-chain response: "
-                f"{response!r}"
-            )
+            raise RuntimeError(f"Invalid FYERS option-chain response: {response!r}")
 
         if response.get("s") != "ok":
             raise RuntimeError(
-                f"FYERS option-chain failed for "
-                f"{underlying_symbol}. Response: {response!r}"
+                f"FYERS option-chain failed for {underlying_symbol}. Response: {response!r}"
             )
 
         data = response.get("data")
 
         if not isinstance(data, dict):
             raise RuntimeError(
-                f"Missing option-chain data for "
-                f"{underlying_symbol}. Response: {response!r}"
+                f"Missing option-chain data for {underlying_symbol}. Response: {response!r}"
             )
 
         options_chain = data.get("optionsChain")
 
         if not isinstance(options_chain, list):
             raise RuntimeError(
-                f"Invalid optionsChain for "
-                f"{underlying_symbol}. Response: {response!r}"
+                f"Invalid optionsChain for {underlying_symbol}. Response: {response!r}"
             )
 
         return response
