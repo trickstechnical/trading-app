@@ -11,6 +11,8 @@ class InstrumentConfig:
 INSTRUMENTS = {
     "SBIN": InstrumentConfig("NSE:SBIN-EQ", "State Bank of India", "NSE", "EQUITY", True),
     "NIFTY50": InstrumentConfig("NSE:NIFTY50-INDEX", "NIFTY 50", "NSE", "INDEX", False),
+    "HDFCBANK": InstrumentConfig("NSE:HDFCBANK-EQ", "HDFC Bank", "NSE", "EQUITY", True),
+    "ICICIBANK": InstrumentConfig("NSE:ICICIBANK-EQ", "ICICI Bank", "NSE", "EQUITY", True),  
 }
 
 def get_instrument(key: str) -> InstrumentConfig:
