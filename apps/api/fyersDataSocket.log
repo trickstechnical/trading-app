@@ -384,3 +384,34 @@
 {"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-01 14:43:24,020+0530","service":"FyersDataSocket"}
 {"level":"ERROR","location":"[<lambda>:1771] data_ws","message":"Connection to remote host was lost.","timestamp":"2026-12-01 15:11:32,265+0530","service":"FyersDataSocket"}
 {"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-01 15:11:39,453+0530","service":"FyersDataSocket"}
+{"level":"ERROR","location":"[access_token_to_hsmtoken:350] data_ws","message":{"type":"cn","code":-99,"message":"Token is expired","s":"error"},"timestamp":"2026-12-03 10:41:32,818+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 12:52:42,672+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 13:21:36,341+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 13:32:55,419+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 13:45:24,623+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 13:49:59,267+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 14:24:29,339+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 14:29:02,114+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 15:11:33,155+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 15:16:51,885+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 16:10:09,020+0530","service":"FyersDataSocket"}
+{"level":"ERROR","location":"[<lambda>:1771] data_ws","message":"Connection to remote host was lost.","timestamp":"2026-12-03 17:50:19,453+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-03 17:50:26,555+0530","service":"FyersDataSocket"}
+{"level":"ERROR","location":"[access_token_to_hsmtoken:350] data_ws","message":{"type":"cn","code":-99,"message":"Token is expired","s":"error"},"timestamp":"2026-12-04 13:06:56,456+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:11:21,798+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:16:23,383+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:16:23,501+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:21:25,072+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:21:25,188+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:24:01,705+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:26:02,744+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:26:02,862+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:28:19,287+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:31:20,510+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:31:20,625+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:36:22,255+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:36:22,372+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:41:23,855+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:41:23,969+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:46:25,451+0530","service":"FyersDataSocket"}
+{"level":"INFO","location":"[__symbol_conversion:1433] data_ws","message":"Successfully loaded index_hsm_mapping from public API","timestamp":"2026-12-04 13:46:25,567+0530","service":"FyersDataSocket"}
