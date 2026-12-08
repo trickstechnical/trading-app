@@ -1,7 +1,6 @@
-
 import json
 import logging
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from urllib.request import Request, urlopen
 
@@ -10,13 +9,9 @@ from app.models import Instrument, OptionContract
 
 logger = logging.getLogger(__name__)
 
-NSE_CM_URL = (
-    "https://public.fyers.in/sym_details/NSE_CM_sym_master.json"
-)
+NSE_CM_URL = "https://public.fyers.in/sym_details/NSE_CM_sym_master.json"
 
-NSE_FO_URL = (
-    "https://public.fyers.in/sym_details/NSE_FO_sym_master.json"
-)
+NSE_FO_URL = "https://public.fyers.in/sym_details/NSE_FO_sym_master.json"
 
 
 def download_master(url: str) -> dict:
@@ -29,9 +24,7 @@ def download_master(url: str) -> dict:
         with urlopen(request, timeout=60) as response:
             data = json.loads(response.read().decode("utf-8"))
     except Exception as exc:
-        raise RuntimeError(
-            f"Unable to download FYERS master: {url}"
-        ) from exc
+        raise RuntimeError(f"Unable to download FYERS master: {url}") from exc
 
     if not isinstance(data, dict) or not data:
         raise ValueError(f"Invalid or empty FYERS master: {url}")
@@ -66,9 +59,7 @@ def decimal_value(value, field_name: str) -> Decimal:
     try:
         result = Decimal(str(value))
     except (InvalidOperation, TypeError, ValueError) as exc:
-        raise ValueError(
-            f"Invalid {field_name}: {value}"
-        ) from exc
+        raise ValueError(f"Invalid {field_name}: {value}") from exc
 
     if not result.is_finite() or result <= 0:
         raise ValueError(f"Invalid {field_name}: {value}")
@@ -107,11 +98,7 @@ def build_underlying_lookup(cm_master: dict) -> dict:
 
         lookup[underlying_name.strip().upper()] = {
             "symbol": symbol,
-            "name": (
-                record.get("exSymName")
-                or record.get("symDetails")
-                or underlying_name
-            ),
+            "name": (record.get("exSymName") or record.get("symDetails") or underlying_name),
             "tradable": str(record.get("tradeStatus", 1)) == "1",
         }
 
@@ -119,9 +106,7 @@ def build_underlying_lookup(cm_master: dict) -> dict:
 
 
 def get_or_create_underlying(details: dict) -> Instrument:
-    instrument = Instrument.query.filter_by(
-        symbol=details["symbol"]
-    ).first()
+    instrument = Instrument.query.filter_by(symbol=details["symbol"]).first()
 
     if instrument is None:
         instrument = Instrument(
@@ -162,21 +147,15 @@ def import_option_contracts(
                 stats["skipped"] += 1
                 continue
 
-            option_type = str(
-                record.get("optType") or ""
-            ).upper()
+            option_type = str(record.get("optType") or "").upper()
 
             # Ignore futures and all non-option instruments.
             if option_type not in ("CE", "PE"):
                 continue
 
-            underlying_symbol = str(
-                record.get("underSym") or ""
-            ).strip().upper()
+            underlying_symbol = str(record.get("underSym") or "").strip().upper()
 
-            underlying_details = underlying_lookup.get(
-                underlying_symbol
-            )
+            underlying_details = underlying_lookup.get(underlying_symbol)
 
             # Ignore index options and unresolved underlyings.
             if underlying_details is None:
@@ -190,9 +169,7 @@ def import_option_contracts(
                     stats["skipped"] += 1
                     continue
 
-                expiry_date = parse_expiry(
-                    record.get("expiryDate")
-                )
+                expiry_date = parse_expiry(record.get("expiryDate"))
 
                 strike_price = decimal_value(
                     record.get("strikePrice"),
@@ -209,10 +186,7 @@ def import_option_contracts(
                 if lot_size <= 0:
                     raise ValueError("Invalid lot size")
 
-                active = (
-                    str(record.get("tradeStatus", 1)) == "1"
-                    and expiry_date >= today
-                )
+                active = str(record.get("tradeStatus", 1)) == "1" and expiry_date >= today
 
             except (ValueError, TypeError) as exc:
                 logger.warning(
@@ -227,13 +201,9 @@ def import_option_contracts(
                 stats["created"] += 1
                 continue
 
-            underlying = get_or_create_underlying(
-                underlying_details
-            )
+            underlying = get_or_create_underlying(underlying_details)
 
-            existing = OptionContract.query.filter_by(
-                symbol=symbol
-            ).first()
+            existing = OptionContract.query.filter_by(symbol=symbol).first()
 
             if existing is None:
                 existing = OptionContract(
@@ -264,9 +234,7 @@ def import_option_contracts(
 
         if not dry_run:
             # Mark previously imported expired contracts inactive.
-            OptionContract.query.filter(
-                OptionContract.expiry_date < today
-            ).update(
+            OptionContract.query.filter(OptionContract.expiry_date < today).update(
                 {"tradable": False},
                 synchronize_session=False,
             )

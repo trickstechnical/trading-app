@@ -1,4 +1,3 @@
-
 from datetime import timedelta
 
 from app.models import OptionCandle
@@ -7,12 +6,9 @@ from app.options.features import (
     generate_option_features,
 )
 
-
 PREDICTION_HORIZON_MINUTES = 15
 CANDLE_INTERVAL_MINUTES = 5
-PREDICTION_HORIZON_BARS = (
-    PREDICTION_HORIZON_MINUTES // CANDLE_INTERVAL_MINUTES
-)
+PREDICTION_HORIZON_BARS = PREDICTION_HORIZON_MINUTES // CANDLE_INTERVAL_MINUTES
 
 TARGET_ATR_MULTIPLIER = 2.0
 STOP_ATR_MULTIPLIER = 1.0
@@ -20,8 +16,7 @@ STOP_ATR_MULTIPLIER = 1.0
 
 def generate_option_labels(option_contract_id: int) -> list[dict]:
     candles = (
-        OptionCandle.query
-        .filter_by(
+        OptionCandle.query.filter_by(
             option_contract_id=option_contract_id,
             interval="5m",
         )
@@ -30,25 +25,16 @@ def generate_option_labels(option_contract_id: int) -> list[dict]:
     )
 
     # Apply exactly the same session filter as feature engineering.
-    candles = [
-        candle for candle in candles
-        if _is_regular_session_candle(candle.timestamp)
-    ]
+    candles = [candle for candle in candles if _is_regular_session_candle(candle.timestamp)]
 
     if not candles:
         return []
 
     features = generate_option_features(option_contract_id)
 
-    features_by_timestamp = {
-        row["timestamp"]: row
-        for row in features
-    }
+    features_by_timestamp = {row["timestamp"]: row for row in features}
 
-    candles_by_timestamp = {
-        candle.timestamp: candle
-        for candle in candles
-    }
+    candles_by_timestamp = {candle.timestamp: candle for candle in candles}
 
     labels = []
 
@@ -76,13 +62,9 @@ def generate_option_labels(option_contract_id: int) -> list[dict]:
 
         entry_price = float(candle.close)
 
-        target_price = (
-            entry_price + TARGET_ATR_MULTIPLIER * atr
-        )
+        target_price = entry_price + TARGET_ATR_MULTIPLIER * atr
 
-        stop_price = (
-            entry_price - STOP_ATR_MULTIPLIER * atr
-        )
+        stop_price = entry_price - STOP_ATR_MULTIPLIER * atr
 
         result["target_price"] = target_price
         result["stop_price"] = stop_price
@@ -91,11 +73,8 @@ def generate_option_labels(option_contract_id: int) -> list[dict]:
         incomplete_status = None
 
         for future_index in range(1, PREDICTION_HORIZON_BARS + 1):
-            expected_timestamp = (
-                candle.timestamp
-                + timedelta(
-                    minutes=CANDLE_INTERVAL_MINUTES * future_index
-                )
+            expected_timestamp = candle.timestamp + timedelta(
+                minutes=CANDLE_INTERVAL_MINUTES * future_index
             )
 
             # Do not cross the trading session or include after-hours bars.
@@ -115,9 +94,7 @@ def generate_option_labels(option_contract_id: int) -> list[dict]:
             future_candles.append(future_candle)
 
         if len(future_candles) != PREDICTION_HORIZON_BARS:
-            result["label_status"] = (
-                incomplete_status or "insufficient_future"
-            )
+            result["label_status"] = incomplete_status or "insufficient_future"
             labels.append(result)
             continue
 

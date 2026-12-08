@@ -1,4 +1,3 @@
-
 import logging
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -30,9 +29,7 @@ def _run_scheduled_monitor(app=None):
                     )
 
             except Exception:
-                logger.exception(
-                    "Error in scheduled monitor_positions"
-                )
+                logger.exception("Error in scheduled monitor_positions")
     else:
         monitor_positions()
 
@@ -41,9 +38,7 @@ def _run_option_chain_updates(app=None):
     """Fetch option chains and refresh OI/IV for selected underlyings."""
 
     if app is None:
-        logger.error(
-            "Cannot run option-chain updates without Flask app context"
-        )
+        logger.error("Cannot run option-chain updates without Flask app context")
         return
 
     with app.app_context():
@@ -54,9 +49,7 @@ def _run_option_chain_updates(app=None):
             # Index symbols are excluded because this job currently handles
             # stock option contracts.
             underlying_symbols = [
-                symbol
-                for symbol in get_stream_symbols()
-                if symbol.endswith("-EQ")
+                symbol for symbol in get_stream_symbols() if symbol.endswith("-EQ")
             ]
 
             total_matched = 0
@@ -80,8 +73,7 @@ def _run_option_chain_updates(app=None):
                         )
                         .join(
                             Instrument,
-                            OptionContract.underlying_instrument_id
-                            == Instrument.id,
+                            OptionContract.underlying_instrument_id == Instrument.id,
                         )
                         .filter(
                             Instrument.symbol == underlying_symbol,
@@ -98,8 +90,7 @@ def _run_option_chain_updates(app=None):
                         continue
 
                     symbol_to_contract_id = {
-                        contract_symbol: contract_id
-                        for contract_symbol, contract_id in contracts
+                        contract_symbol: contract_id for contract_symbol, contract_id in contracts
                     }
 
                     response = adapter.fetch_option_chain(
@@ -110,10 +101,7 @@ def _run_option_chain_updates(app=None):
                     if response.get("s") != "ok":
                         error_message = str(response)
 
-                        if (
-                            "-360" in error_message
-                            or "50 requests/minute" in error_message
-                        ):
+                        if "-360" in error_message or "50 requests/minute" in error_message:
                             logger.error(
                                 "FYERS rate limit reached. Stopping this "
                                 "option-chain refresh cycle at %s.",
@@ -154,10 +142,7 @@ def _run_option_chain_updates(app=None):
 
                     error_message = str(error)
 
-                    if (
-                        "-360" in error_message
-                        or "50 requests/minute" in error_message
-                    ):
+                    if "-360" in error_message or "50 requests/minute" in error_message:
                         logger.error(
                             "FYERS rate limit reached. Stopping this "
                             "option-chain refresh cycle at %s. "
@@ -188,9 +173,7 @@ def _run_option_chain_updates(app=None):
 
         except Exception:
             db.session.rollback()
-            logger.exception(
-                "Option-chain OI/IV refresh job failed"
-            )
+            logger.exception("Option-chain OI/IV refresh job failed")
 
 
 def start_scheduler(app=None):

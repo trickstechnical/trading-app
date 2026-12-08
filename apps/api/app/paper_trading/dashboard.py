@@ -1,17 +1,15 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from app.models import (
-    PaperAccount,
-    PaperPosition,
-    PaperOrder,
-    PaperTrade,
     Candle,
     Instrument,
+    PaperAccount,
+    PaperOrder,
+    PaperPosition,
+    PaperTrade,
 )
-
 from app.paper_trading.analytics import calculate_metrics
-
 
 ZERO = Decimal("0")
 
@@ -26,21 +24,17 @@ def get_dashboard(account_id=1):
     if not account:
         raise ValueError("Paper account not found")
 
-    positions = PaperPosition.query.filter_by(
-        account_id=account_id
-    ).all()
+    positions = PaperPosition.query.filter_by(account_id=account_id).all()
 
     orders = (
-        PaperOrder.query
-        .filter_by(account_id=account_id)
+        PaperOrder.query.filter_by(account_id=account_id)
         .order_by(PaperOrder.created_at.desc())
         .limit(10)
         .all()
     )
 
     trades = (
-        PaperTrade.query
-        .filter_by(account_id=account_id)
+        PaperTrade.query.filter_by(account_id=account_id)
         .order_by(PaperTrade.created_at.desc())
         .limit(10)
         .all()
@@ -51,15 +45,14 @@ def get_dashboard(account_id=1):
     market_value = ZERO
     unrealized_pnl = ZERO
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     candle_duration = timedelta(minutes=5)
 
     for position in positions:
         instrument = position.instrument
 
         candidates = (
-            Candle.query
-            .filter_by(
+            Candle.query.filter_by(
                 instrument_id=position.instrument_id,
                 interval="5m",
             )
@@ -72,9 +65,9 @@ def get_dashboard(account_id=1):
         for candle in candidates:
             timestamp = candle.timestamp
             if timestamp.tzinfo is None:
-                timestamp = timestamp.replace(tzinfo=timezone.utc)
+                timestamp = timestamp.replace(tzinfo=UTC)
             else:
-                timestamp = timestamp.astimezone(timezone.utc)
+                timestamp = timestamp.astimezone(UTC)
 
             if timestamp + candle_duration <= now:
                 latest_completed_candle = candle
@@ -95,23 +88,23 @@ def get_dashboard(account_id=1):
         market_value += position_value
         unrealized_pnl += position_unrealized_pnl
 
-        position_data.append({
-            "symbol": instrument.symbol,
-            "quantity": position.quantity,
-            "average_price": serialize_decimal(position.average_price),
-            "current_price": serialize_decimal(current_price),
-            "market_value": serialize_decimal(position_value),
-            "unrealized_pnl": serialize_decimal(position_unrealized_pnl),
-            "stop_loss": serialize_decimal(position.stop_loss),
-            "target_price": serialize_decimal(position.target_price),
-        })
+        position_data.append(
+            {
+                "symbol": instrument.symbol,
+                "quantity": position.quantity,
+                "average_price": serialize_decimal(position.average_price),
+                "current_price": serialize_decimal(current_price),
+                "market_value": serialize_decimal(position_value),
+                "unrealized_pnl": serialize_decimal(position_unrealized_pnl),
+                "stop_loss": serialize_decimal(position.stop_loss),
+                "target_price": serialize_decimal(position.target_price),
+            }
+        )
 
     realized_pnl = sum(
         (
             Decimal(str(trade.realized_pnl))
-            for trade in PaperTrade.query.filter_by(
-                account_id=account_id
-            ).all()
+            for trade in PaperTrade.query.filter_by(account_id=account_id).all()
         ),
         ZERO,
     )
@@ -125,14 +118,11 @@ def get_dashboard(account_id=1):
     total_pnl = equity - initial_balance
 
     return_percentage = (
-        (total_pnl / initial_balance) * Decimal("100")
-        if initial_balance > ZERO
-        else ZERO
+        (total_pnl / initial_balance) * Decimal("100") if initial_balance > ZERO else ZERO
     )
 
     all_trades = (
-        PaperTrade.query
-        .filter_by(account_id=account.id)
+        PaperTrade.query.filter_by(account_id=account.id)
         .order_by(PaperTrade.created_at.asc(), PaperTrade.id.asc())
         .all()
     )
@@ -148,37 +138,34 @@ def get_dashboard(account_id=1):
     pnl_history = []
 
     for trade in all_trades:
-        net_pnl = Decimal(str(
-            trade.net_pnl
-            if trade.net_pnl is not None
-            else trade.realized_pnl
-        ))
+        net_pnl = Decimal(str(trade.net_pnl if trade.net_pnl is not None else trade.realized_pnl))
 
         running_equity += net_pnl
 
-        pnl_history.append({
-            "timestamp": trade.created_at.isoformat(),
-            "realized_pnl": float(net_pnl),
-        })
+        pnl_history.append(
+            {
+                "timestamp": trade.created_at.isoformat(),
+                "realized_pnl": float(net_pnl),
+            }
+        )
 
-        equity_curve.append({
-            "timestamp": trade.created_at.isoformat(),
-            "equity": float(running_equity),
-        })
+        equity_curve.append(
+            {
+                "timestamp": trade.created_at.isoformat(),
+                "equity": float(running_equity),
+            }
+        )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     candle_duration = timedelta(minutes=5)
 
-    sbin_instrument = Instrument.query.filter_by(
-        symbol="NSE:SBIN-EQ"
-    ).first()
+    sbin_instrument = Instrument.query.filter_by(symbol="NSE:SBIN-EQ").first()
 
     latest_candle = None
 
     if sbin_instrument:
         sbin_candidates = (
-            Candle.query
-            .filter_by(
+            Candle.query.filter_by(
                 instrument_id=sbin_instrument.id,
                 interval="5m",
             )
@@ -190,9 +177,9 @@ def get_dashboard(account_id=1):
         for candle in sbin_candidates:
             timestamp = candle.timestamp
             if timestamp.tzinfo is None:
-                timestamp = timestamp.replace(tzinfo=timezone.utc)
+                timestamp = timestamp.replace(tzinfo=UTC)
             else:
-                timestamp = timestamp.astimezone(timezone.utc)
+                timestamp = timestamp.astimezone(UTC)
 
             if timestamp + candle_duration <= now:
                 latest_candle = candle
@@ -200,11 +187,7 @@ def get_dashboard(account_id=1):
 
     market = {
         "symbol": "NSE:SBIN-EQ",
-        "current_price": (
-            serialize_decimal(latest_candle.close)
-            if latest_candle
-            else 0.0
-        ),
+        "current_price": (serialize_decimal(latest_candle.close) if latest_candle else 0.0),
     }
 
     return {
@@ -215,9 +198,7 @@ def get_dashboard(account_id=1):
             "equity": serialize_decimal(equity),
             "realized_pnl": serialize_decimal(realized_pnl),
             "unrealized_pnl": serialize_decimal(unrealized_pnl),
-            "total_pnl": serialize_decimal(
-                equity - Decimal(str(account.initial_balance))
-            ),
+            "total_pnl": serialize_decimal(equity - Decimal(str(account.initial_balance))),
             "return_percentage": round(float(return_percentage), 2),
         },
         "performance": performance,

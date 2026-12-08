@@ -1,4 +1,3 @@
-
 import logging
 import math
 import time
@@ -79,10 +78,7 @@ def save_option_market_snapshot(
     now_monotonic = time.monotonic()
     previous_save = last_saved_at.get(option_contract_id)
 
-    if (
-        previous_save is not None
-        and now_monotonic - previous_save < SNAPSHOT_UPDATE_INTERVAL
-    ):
+    if previous_save is not None and now_monotonic - previous_save < SNAPSHOT_UPDATE_INTERVAL:
         return False
 
     timestamp = _get_snapshot_timestamp(message)
@@ -182,8 +178,7 @@ def save_option_market_snapshot(
         last_saved_at[option_contract_id] = now_monotonic
 
         logger.debug(
-            "Saved option market snapshot | contract_id=%s | "
-            "LTP=%s | Bid=%s | Ask=%s",
+            "Saved option market snapshot | contract_id=%s | LTP=%s | Bid=%s | Ask=%s",
             option_contract_id,
             fields["ltp"],
             fields["bid_price"],
@@ -246,16 +241,10 @@ def update_option_chain_snapshots(
     updated = 0
     skipped = 0
 
-    chain_symbols = {
-        option.get("symbol")
-        for option in options_chain
-        if option.get("symbol")
-    }
+    chain_symbols = {option.get("symbol") for option in options_chain if option.get("symbol")}
 
     contract_ids = {
-        symbol_to_contract_id[symbol]
-        for symbol in chain_symbols
-        if symbol in symbol_to_contract_id
+        symbol_to_contract_id[symbol] for symbol in chain_symbols if symbol in symbol_to_contract_id
     }
 
     if not contract_ids:
@@ -270,10 +259,7 @@ def update_option_chain_snapshots(
             OptionMarketSnapshot.option_contract_id.in_(contract_ids)
         ).all()
 
-        snapshots_by_contract_id = {
-            snapshot.option_contract_id: snapshot
-            for snapshot in snapshots
-        }
+        snapshots_by_contract_id = {snapshot.option_contract_id: snapshot for snapshot in snapshots}
 
         for option in options_chain:
             symbol = option.get("symbol")
@@ -325,8 +311,7 @@ def update_option_chain_snapshots(
             db.session.commit()
 
         logger.info(
-            "Option-chain snapshot update complete | "
-            "matched=%s | updated=%s | skipped=%s",
+            "Option-chain snapshot update complete | matched=%s | updated=%s | skipped=%s",
             matched,
             updated,
             skipped,

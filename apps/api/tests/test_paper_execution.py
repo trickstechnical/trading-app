@@ -2,7 +2,6 @@ from decimal import Decimal
 
 from app.paper_trading.execution import get_exit_price
 
-
 STOP = Decimal("800")
 TARGET = Decimal("840")
 

@@ -41,9 +41,7 @@ export function OrdersTable({ orders = [] }: OrdersTableProps) {
             <tbody>
               {orders.map((order) => (
                 <tr key={order.id} className="border-b last:border-0">
-                  <td className="px-3 py-4 whitespace-nowrap">
-                    {formatDate(order.created_at)}
-                  </td>
+                  <td className="px-3 py-4 whitespace-nowrap">{formatDate(order.created_at)}</td>
                   <td className="px-3 py-4">{order.symbol}</td>
                   <td
                     className={`px-3 py-4 font-medium ${
@@ -53,11 +51,9 @@ export function OrdersTable({ orders = [] }: OrdersTableProps) {
                     {order.side}
                   </td>
                   <td className="px-3 py-4 text-right">{order.quantity}</td>
+                  <td className="px-3 py-4 text-right">{currencyFormatter.format(order.price)}</td>
                   <td className="px-3 py-4 text-right">
-                    {currencyFormatter.format(order.price)}
-                  </td>
-                  <td className="px-3 py-4 text-right">
-                    {currencyFormatter.format(order.total_value ?? (order.price * order.quantity))}
+                    {currencyFormatter.format(order.total_value ?? order.price * order.quantity)}
                   </td>
                   <td className="px-3 py-4">{order.status}</td>
                 </tr>

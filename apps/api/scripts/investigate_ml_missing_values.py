@@ -1,9 +1,7 @@
-
 import csv
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
-
 
 FILES = [
     "options_train.csv",
@@ -36,32 +34,28 @@ for filename in FILES:
         reader = csv.DictReader(file)
 
         for row in reader:
-            missing = tuple(
-                column
-                for column in MISSING_FEATURES
-                if not row[column].strip()
-            )
+            missing = tuple(column for column in MISSING_FEATURES if not row[column].strip())
 
             if not missing:
                 continue
 
             missing_patterns[missing] += 1
 
-            day = datetime.fromisoformat(
-                row["timestamp"]
-            ).date()
+            day = datetime.fromisoformat(row["timestamp"]).date()
 
             missing_by_day[str(day)][missing] += 1
 
             if len(examples) < 10:
-                examples.append({
-                    "timestamp": row["timestamp"],
-                    "option_symbol": row["option_symbol"],
-                    "label": row["label"],
-                    "missing": missing,
-                    "average_volume_20": row["average_volume_20"],
-                    "relative_volume": row["relative_volume"],
-                })
+                examples.append(
+                    {
+                        "timestamp": row["timestamp"],
+                        "option_symbol": row["option_symbol"],
+                        "label": row["label"],
+                        "missing": missing,
+                        "average_volume_20": row["average_volume_20"],
+                        "relative_volume": row["relative_volume"],
+                    }
+                )
 
     print("\n" + "=" * 60)
     print(filename)

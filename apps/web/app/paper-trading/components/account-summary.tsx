@@ -1,15 +1,15 @@
-"use client";
+'use client';
 
-import type { PaperDashboard } from "@/lib/api/paper-trading";
+import type { PaperDashboard } from '@/lib/api/paper-trading';
 
 interface AccountSummaryProps {
-  account?: PaperDashboard["account"];
+  account?: PaperDashboard['account'];
 }
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
     maximumFractionDigits: 2,
   }).format(value);
 }
@@ -29,11 +29,7 @@ function SummaryCard({
 
       <p
         className={`mt-2 text-2xl font-semibold ${
-          positive === undefined
-            ? "text-gray-900"
-            : positive
-              ? "text-green-600"
-              : "text-red-600"
+          positive === undefined ? 'text-gray-900' : positive ? 'text-green-600' : 'text-red-600'
         }`}
       >
         {value}
@@ -52,12 +48,10 @@ export function AccountSummary({ account }: AccountSummaryProps) {
 
         <span
           className={
-            isPositive
-              ? "text-sm font-medium text-green-600"
-              : "text-sm font-medium text-red-600"
+            isPositive ? 'text-sm font-medium text-green-600' : 'text-sm font-medium text-red-600'
           }
         >
-          {isPositive ? "+" : ""}
+          {isPositive ? '+' : ''}
           {account?.return_percentage ?? 0}% return
         </span>
       </div>
@@ -73,15 +67,9 @@ export function AccountSummary({ account }: AccountSummaryProps) {
           value={formatCurrency(account?.available_balance ?? 0)}
         />
 
-        <SummaryCard
-          label="Invested Value"
-          value={formatCurrency(account?.market_value ?? 0)}
-        />
+        <SummaryCard label="Invested Value" value={formatCurrency(account?.market_value ?? 0)} />
 
-        <SummaryCard
-          label="Portfolio Equity"
-          value={formatCurrency(account?.equity ?? 0)}
-        />
+        <SummaryCard label="Portfolio Equity" value={formatCurrency(account?.equity ?? 0)} />
 
         <SummaryCard
           label="Realized P&L"

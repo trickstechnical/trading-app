@@ -3,8 +3,8 @@ from collections import Counter, defaultdict
 from sqlalchemy import func
 
 from app import db
-from app.models import Instrument, OptionContract, OptionCandle
 from app.market_data.fyers_stream import PREFERRED_SYMBOLS
+from app.models import Instrument, OptionCandle, OptionContract
 
 
 def run_label_timestamp_audit():
@@ -36,8 +36,7 @@ def run_label_timestamp_audit():
     timestamps_by_contract = defaultdict(list)
 
     timestamp_rows = (
-        OptionCandle.query
-        .filter(
+        OptionCandle.query.filter(
             OptionCandle.option_contract_id.in_(contract_ids),
             OptionCandle.interval == "5m",
         )
@@ -74,9 +73,7 @@ def run_label_timestamp_audit():
             if previous.date() != current.date():
                 continue
 
-            minutes = int(
-                (current - previous).total_seconds() / 60
-            )
+            minutes = int((current - previous).total_seconds() / 60)
             gap_counts[minutes] += 1
 
     return {
@@ -87,8 +84,6 @@ def run_label_timestamp_audit():
         "intraday_gap_distribution": dict(sorted(gap_counts.items())),
         "five_minute_gaps": gap_counts[5],
         "gaps_over_fifteen_minutes": sum(
-            count
-            for minutes, count in gap_counts.items()
-            if minutes > 15
+            count for minutes, count in gap_counts.items() if minutes > 15
         ),
     }

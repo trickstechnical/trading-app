@@ -12,11 +12,7 @@ import {
   BarChart,
 } from 'recharts';
 
-import type {
-  EquityPoint,
-  PnlPoint,
-  PerformanceStats,
-} from '@/types/paper-trading';
+import type { EquityPoint, PnlPoint, PerformanceStats } from '@/types/paper-trading';
 
 interface PerformanceOverviewProps {
   performance?: PerformanceStats;
@@ -46,17 +42,12 @@ export function PerformanceOverview({
     <section className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold">Trading Performance</h2>
-        <p className="text-sm text-gray-500">
-          Review your realized trading results.
-        </p>
+        <p className="text-sm text-gray-500">Review your realized trading results.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total Trades" value={performance?.total_trades ?? 0} />
-        <StatCard
-          label="Win Rate"
-          value={`${(performance?.win_rate ?? 0).toFixed(2)}%`}
-        />
+        <StatCard label="Win Rate" value={`${(performance?.win_rate ?? 0).toFixed(2)}%`} />
         <StatCard
           label="Profit Factor"
           value={
@@ -76,9 +67,7 @@ export function PerformanceOverview({
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <div className="rounded-lg shadow-lg bg-white p-6">
           <h3 className="font-semibold">Realized Equity Curve</h3>
-          <p className="mb-4 text-sm text-gray-500">
-            Initial capital plus cumulative realized P&L
-          </p>
+          <p className="mb-4 text-sm text-gray-500">Initial capital plus cumulative realized P&L</p>
 
           {(equityCurve?.length ?? 0) < 2 ? (
             <EmptyChartMessage />
@@ -86,23 +75,14 @@ export function PerformanceOverview({
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={equityCurve}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
-                  dataKey="timestamp"
-                  tickFormatter={formatDate}
-                  minTickGap={30}
-                />
+                <XAxis dataKey="timestamp" tickFormatter={formatDate} minTickGap={30} />
                 <YAxis
-                  tickFormatter={(value: number) =>
-                    `₹${Number(value).toLocaleString('en-IN')}`
-                  }
+                  tickFormatter={(value: number) => `₹${Number(value).toLocaleString('en-IN')}`}
                   width={85}
                 />
                 <Tooltip
                   labelFormatter={(value) => formatDate(String(value))}
-                  formatter={(value) => [
-                    currencyFormatter.format(Number(value)),
-                    'Equity',
-                  ]}
+                  formatter={(value) => [currencyFormatter.format(Number(value)), 'Equity']}
                 />
                 <Line
                   type="monotone"
@@ -119,9 +99,7 @@ export function PerformanceOverview({
 
         <div className="rounded-lg shadow-lg bg-white p-6">
           <h3 className="font-semibold">Realized P&L by Trade</h3>
-          <p className="mb-4 text-sm text-gray-500">
-            Net profit or loss for each completed trade
-          </p>
+          <p className="mb-4 text-sm text-gray-500">Net profit or loss for each completed trade</p>
 
           {(pnlHistory?.length ?? 0) === 0 ? (
             <EmptyChartMessage />
@@ -129,29 +107,16 @@ export function PerformanceOverview({
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={pnlHistory}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
-                  dataKey="timestamp"
-                  tickFormatter={formatDate}
-                  minTickGap={30}
-                />
+                <XAxis dataKey="timestamp" tickFormatter={formatDate} minTickGap={30} />
                 <YAxis
-                  tickFormatter={(value: number) =>
-                    `₹${Number(value).toLocaleString('en-IN')}`
-                  }
+                  tickFormatter={(value: number) => `₹${Number(value).toLocaleString('en-IN')}`}
                   width={85}
                 />
                 <Tooltip
                   labelFormatter={(value) => formatDate(String(value))}
-                  formatter={(value) => [
-                    currencyFormatter.format(Number(value)),
-                    'Net P&L',
-                  ]}
+                  formatter={(value) => [currencyFormatter.format(Number(value)), 'Net P&L']}
                 />
-                <Bar
-                  dataKey="realized_pnl"
-                  name="Net P&L"
-                  fill="#2563eb"
-                />
+                <Bar dataKey="realized_pnl" name="Net P&L" fill="#2563eb" />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -161,13 +126,7 @@ export function PerformanceOverview({
   );
 }
 
-function StatCard({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | number;
-}) {
+function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-lg shadow-lg bg-white p-4">
       <p className="text-sm text-gray-500">{label}</p>

@@ -44,9 +44,7 @@ export function TradesTable({ trades = [] }: TradesTableProps) {
 
                 return (
                   <tr key={trade.id} className="border-b last:border-0">
-                    <td className="px-3 py-4 whitespace-nowrap">
-                      {formatDate(trade.created_at)}
-                    </td>
+                    <td className="px-3 py-4 whitespace-nowrap">{formatDate(trade.created_at)}</td>
                     <td className="px-3 py-4">{trade.symbol}</td>
                     <td className="px-3 py-4 text-right">{trade.quantity}</td>
                     <td className="px-3 py-4 text-right">

@@ -1,14 +1,12 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from app.models import Candle, PaperPosition
 from app.paper_trading.dashboard import get_dashboard
 
 
-def test_dashboard_unrealized_pnl_uses_latest_completed_candle(
-    app, db, paper_account, instrument
-):
-    now = datetime.now(timezone.utc)
+def test_dashboard_unrealized_pnl_uses_latest_completed_candle(app, db, paper_account, instrument):
+    now = datetime.now(UTC)
 
     completed_candle = Candle(
         id=1,
@@ -54,8 +52,7 @@ def test_dashboard_unrealized_pnl_uses_latest_completed_candle(
 
     # Unrealized P&L = (105.0 - 100.00) * 10 = 50.0
     expected_unrealized_pnl = (
-        Decimal(str(pos_data["current_price"]))
-        - Decimal(str(position.average_price))
+        Decimal(str(pos_data["current_price"])) - Decimal(str(position.average_price))
     ) * Decimal(str(position.quantity))
 
     assert pos_data["unrealized_pnl"] == float(expected_unrealized_pnl)

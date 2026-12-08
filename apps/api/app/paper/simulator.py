@@ -103,8 +103,5 @@ class PaperSimulator:
 
     def equity(self, market_price: float) -> float:
         account = self.account
-        position_value = (
-            account.position.quantity * market_price
-            if account.position else 0.0
-        )
+        position_value = account.position.quantity * market_price if account.position else 0.0
         return account.cash + position_value

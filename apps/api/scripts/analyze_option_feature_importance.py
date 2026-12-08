@@ -1,32 +1,18 @@
-
 from pathlib import Path
 
 import joblib
 import pandas as pd
 from sklearn.inspection import permutation_importance
-
 from train_option_baseline import (
     FEATURES,
     VALIDATION_FILE,
     load_dataset,
 )
 
-
 BASE_DIR = Path(__file__).resolve().parents[1]
-MODEL_PATH = (
-    BASE_DIR
-    / "data"
-    / "ml"
-    / "models"
-    / "options_baseline_hgb.joblib"
-)
+MODEL_PATH = BASE_DIR / "data" / "ml" / "models" / "options_baseline_hgb.joblib"
 
-OUTPUT_PATH = (
-    BASE_DIR
-    / "data"
-    / "ml"
-    / "option_feature_importance.csv"
-)
+OUTPUT_PATH = BASE_DIR / "data" / "ml" / "option_feature_importance.csv"
 
 
 def main():
@@ -50,11 +36,13 @@ def main():
         n_jobs=-1,
     )
 
-    importance = pd.DataFrame({
-        "feature": FEATURES,
-        "importance_mean": result.importances_mean,
-        "importance_std": result.importances_std,
-    })
+    importance = pd.DataFrame(
+        {
+            "feature": FEATURES,
+            "importance_mean": result.importances_mean,
+            "importance_std": result.importances_std,
+        }
+    )
 
     importance = importance.sort_values(
         "importance_mean",

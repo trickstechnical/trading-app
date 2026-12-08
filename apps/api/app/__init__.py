@@ -1,3 +1,4 @@
+import click
 from flask import Flask, jsonify
 
 from app.config import Config
@@ -6,7 +7,6 @@ from app.market_data.ingestion import register_ingestion_command
 from app.options.contracts.importer import (
     sync_fyers_option_contracts,
 )
-import click
 
 
 def create_app(config_class=Config, start_paper_scheduler=True):
@@ -22,21 +22,17 @@ def create_app(config_class=Config, start_paper_scheduler=True):
 
     # Import models so Flask-Migrate can discover them.
     from app import models  # noqa: F401
-
-    from app.routes.paper_trading import paper_bp
     from app.routes.market import market_bp
-    from app.routes.signals import signals_bp
     from app.routes.options import options_bp
+    from app.routes.paper_trading import paper_bp
+    from app.routes.signals import signals_bp
 
     app.register_blueprint(market_bp, url_prefix="/api/market")
     app.register_blueprint(signals_bp, url_prefix="/api/signals")
     app.register_blueprint(paper_bp, url_prefix="/api/paper")
     app.register_blueprint(options_bp, url_prefix="/api/options")
 
-    if (
-        start_paper_scheduler
-        and app.config.get("START_PAPER_SCHEDULER", False)
-    ):
+    if start_paper_scheduler and app.config.get("START_PAPER_SCHEDULER", False):
         from app.paper_trading.scheduler import start_scheduler
 
         start_scheduler(app)

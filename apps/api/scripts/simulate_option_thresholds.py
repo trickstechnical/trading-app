@@ -1,9 +1,7 @@
-
 from pathlib import Path
 
 import joblib
 import pandas as pd
-
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 ML_DIR = BASE_DIR / "data" / "ml" / "expanded_20261207"
@@ -27,9 +25,7 @@ def load_data():
         raise FileNotFoundError(f"Model not found: {MODEL_PATH}")
 
     if not TEST_FILE.exists():
-        raise FileNotFoundError(
-            f"Test dataset not found: {TEST_FILE}"
-        )
+        raise FileNotFoundError(f"Test dataset not found: {TEST_FILE}")
 
     saved = joblib.load(MODEL_PATH)
     model = saved["model"]
@@ -52,9 +48,7 @@ def load_data():
     missing = required - set(df.columns)
 
     if missing:
-        raise ValueError(
-            f"Missing required columns: {sorted(missing)}"
-        )
+        raise ValueError(f"Missing required columns: {sorted(missing)}")
 
     X = df[features].copy()
 
@@ -109,9 +103,7 @@ def load_data():
 
 
 def simulate(df, threshold):
-    candidates = df[
-        df["probability"] >= threshold
-    ].copy()
+    candidates = df[df["probability"] >= threshold].copy()
 
     candidates = candidates.sort_values(
         [
@@ -124,9 +116,7 @@ def simulate(df, threshold):
 
     selected_trades = []
 
-    for underlying, group in candidates.groupby(
-        "underlying_symbol"
-    ):
+    for underlying, group in candidates.groupby("underlying_symbol"):
         active_until = None
 
         for timestamp, simultaneous in group.groupby(
@@ -150,17 +140,19 @@ def simulate(df, threshold):
 
             gross_r = 2.0 if label == 1 else -1.0
 
-            selected_trades.append({
-                "threshold": threshold,
-                "underlying_symbol": underlying,
-                "option_symbol": trade["option_symbol"],
-                "option_contract_id": trade["option_contract_id"],
-                "timestamp": timestamp,
-                "outcome_timestamp": outcome_timestamp,
-                "probability": trade["probability"],
-                "label": label,
-                "gross_r": gross_r,
-            })
+            selected_trades.append(
+                {
+                    "threshold": threshold,
+                    "underlying_symbol": underlying,
+                    "option_symbol": trade["option_symbol"],
+                    "option_contract_id": trade["option_contract_id"],
+                    "timestamp": timestamp,
+                    "outcome_timestamp": outcome_timestamp,
+                    "probability": trade["probability"],
+                    "label": label,
+                    "gross_r": gross_r,
+                }
+            )
 
             active_until = outcome_timestamp
 
@@ -227,14 +219,16 @@ def main():
     print("\nNON-OVERLAPPING TRADE SIMULATION")
     print("=" * 130)
 
-    print(summary_df.to_string(
-        index=False,
-        formatters={
-            "win_rate_pct": "{:.2f}%".format,
-            "gross_expectancy_r": "{:.4f}".format,
-            "total_gross_r": "{:.2f}".format,
-        },
-    ))
+    print(
+        summary_df.to_string(
+            index=False,
+            formatters={
+                "win_rate_pct": "{:.2f}%".format,
+                "gross_expectancy_r": "{:.4f}".format,
+                "total_gross_r": "{:.2f}".format,
+            },
+        )
+    )
 
     trades_df = pd.concat(
         all_trades,

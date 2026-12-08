@@ -1,5 +1,5 @@
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from datetime import UTC, datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import desc
 
@@ -12,7 +12,6 @@ from app.models import (
     PaperPosition,
     PaperTrade,
 )
-
 from app.paper_trading.charges import (
     calculate_equity_delivery_charges,
 )
@@ -34,11 +33,10 @@ def money(value: Decimal) -> Decimal:
 
 
 def get_latest_completed_candle(instrument_id: int):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     candles = (
-        Candle.query
-        .filter_by(
+        Candle.query.filter_by(
             instrument_id=instrument_id,
             interval=CANDLE_INTERVAL,
         )
@@ -54,9 +52,9 @@ def get_latest_completed_candle(instrument_id: int):
     timestamp = candle.timestamp
 
     if timestamp.tzinfo is None:
-        timestamp = timestamp.replace(tzinfo=timezone.utc)
+        timestamp = timestamp.replace(tzinfo=UTC)
     else:
-        timestamp = timestamp.astimezone(timezone.utc)
+        timestamp = timestamp.astimezone(UTC)
 
     if timestamp + CANDLE_DURATION > now:
         raise ValueError("The latest candle is not completed yet")
@@ -66,8 +64,7 @@ def get_latest_completed_candle(instrument_id: int):
 
 def calculate_atr_for_instrument(instrument_id: int) -> Decimal:
     candles = (
-        Candle.query
-        .filter_by(
+        Candle.query.filter_by(
             instrument_id=instrument_id,
             interval=CANDLE_INTERVAL,
         )
@@ -103,17 +100,10 @@ def calculate_atr_for_instrument(instrument_id: int) -> Decimal:
 
 
 def get_account_for_update():
-    account = (
-        PaperAccount.query
-        .filter_by(id=1)
-        .with_for_update()
-        .first()
-    )
+    account = PaperAccount.query.filter_by(id=1).with_for_update().first()
 
     if account is None:
-        raise ValueError(
-            "Paper account not initialized. Run flask init-paper-account."
-        )
+        raise ValueError("Paper account not initialized. Run flask init-paper-account.")
 
     return account
 
@@ -148,8 +138,7 @@ def execute_paper_order(
         total_value = money(price * quantity)
 
         position = (
-            PaperPosition.query
-            .filter_by(
+            PaperPosition.query.filter_by(
                 account_id=account.id,
                 instrument_id=instrument.id,
             )
@@ -186,9 +175,7 @@ def execute_paper_order(
                     quantity=quantity,
                     average_price=price,
                     stop_loss=money(price - risk_distance),
-                    target_price=money(
-                        price + risk_distance * RISK_REWARD_RATIO
-                    ),
+                    target_price=money(price + risk_distance * RISK_REWARD_RATIO),
                     total_entry_value=order_value,
                     entry_charges=buy_charges,
                 )
@@ -201,17 +188,13 @@ def execute_paper_order(
                 position.total_entry_value += order_value
                 position.entry_charges += buy_charges
 
-                position.average_price = (
-                    position.total_entry_value / position.quantity
-                )
+                position.average_price = position.total_entry_value / position.quantity
 
                 # Recalculate protective levels using the new average entry.
                 new_risk = atr * STOP_LOSS_MULTIPLIER
                 new_average = Decimal(str(position.average_price))
                 position.stop_loss = money(new_average - new_risk)
-                position.target_price = money(
-                    new_average + new_risk * RISK_REWARD_RATIO
-                )
+                position.target_price = money(new_average + new_risk * RISK_REWARD_RATIO)
 
         else:
             if position is None or position.quantity < quantity:
@@ -233,16 +216,9 @@ def execute_paper_order(
                 / Decimal(position.quantity)
             )
 
-            gross_pnl = (
-                sell_value
-                - Decimal(str(position.average_price)) * quantity
-            )
+            gross_pnl = sell_value - Decimal(str(position.average_price)) * quantity
 
-            net_pnl = (
-                gross_pnl
-                - allocated_entry_charges
-                - sell_charges
-            )
+            net_pnl = gross_pnl - allocated_entry_charges - sell_charges
 
             order = PaperOrder(
                 account_id=account.id,

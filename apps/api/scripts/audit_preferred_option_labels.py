@@ -6,8 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from collections import Counter, defaultdict
 
 from app import create_app, db
-from app.models import Instrument, OptionCandle, OptionContract
 from app.market_data.fyers_stream import PREFERRED_SYMBOLS
+from app.models import Instrument, OptionCandle, OptionContract
 from app.options.features import _is_regular_session_candle
 from app.options.labels import generate_option_labels
 
@@ -17,8 +17,7 @@ def main():
 
     with app.app_context():
         preferred_symbols = {
-            symbol.split(":")[-1].removesuffix("-EQ")
-            for symbol in PREFERRED_SYMBOLS
+            symbol.split(":")[-1].removesuffix("-EQ") for symbol in PREFERRED_SYMBOLS
         }
 
         contracts = (
@@ -43,14 +42,10 @@ def main():
         preferred_contracts = []
 
         for contract_id, option_type, underlying_symbol in contracts:
-            underlying_code = (
-                underlying_symbol.split(":")[-1].removesuffix("-EQ")
-            )
+            underlying_code = underlying_symbol.split(":")[-1].removesuffix("-EQ")
 
             if underlying_code in preferred_symbols:
-                preferred_contracts.append(
-                    (contract_id, option_type, underlying_code)
-                )
+                preferred_contracts.append((contract_id, option_type, underlying_code))
 
         print("Preferred contracts with candles:", len(preferred_contracts))
 
@@ -75,9 +70,7 @@ def main():
                 sessions_by_contract[contract_id].add(timestamp.date())
 
         eligible_contracts = [
-            row
-            for row in preferred_contracts
-            if len(sessions_by_contract[row[0]]) == 6
+            row for row in preferred_contracts if len(sessions_by_contract[row[0]]) == 6
         ]
 
         print("Contracts with exactly 6 sessions:", len(eligible_contracts))
@@ -109,12 +102,8 @@ def main():
         print("Resolved outcomes:", resolved)
 
         if resolved:
-            print("Target rate among resolved: {:.2f}%".format(
-                label_counts[1] / resolved * 100
-            ))
-            print("Stop rate among resolved: {:.2f}%".format(
-                label_counts[0] / resolved * 100
-            ))
+            print(f"Target rate among resolved: {label_counts[1] / resolved * 100:.2f}%")
+            print(f"Stop rate among resolved: {label_counts[0] / resolved * 100:.2f}%")
 
         print("\nBY OPTION TYPE")
         for option_type, counts in sorted(status_by_type.items()):
@@ -126,18 +115,17 @@ def main():
             stop = counts["stop_hit"]
             resolved_count = target + stop
 
-            target_rate = (
-                target / resolved_count * 100
-                if resolved_count
-                else 0
-            )
+            target_rate = target / resolved_count * 100 if resolved_count else 0
 
             print(
                 underlying,
-                "target:", target,
-                "stop:", stop,
-                "no-hit:", counts["no_hit_within_horizon"],
-                "resolved target rate: {:.2f}%".format(target_rate),
+                "target:",
+                target,
+                "stop:",
+                stop,
+                "no-hit:",
+                counts["no_hit_within_horizon"],
+                f"resolved target rate: {target_rate:.2f}%",
             )
 
 

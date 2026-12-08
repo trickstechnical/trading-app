@@ -1,16 +1,15 @@
-
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     CheckConstraint,
-    UniqueConstraint,
-    Numeric,
-    Integer,
-    String,
     Date,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
+    Numeric,
+    String,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 
@@ -18,7 +17,7 @@ from app.extensions import db
 
 
 def utc_now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Instrument(db.Model):
@@ -526,7 +525,6 @@ class OptionCandle(db.Model):
             "timestamp",
         ),
     )
-
 
 
 class OptionMarketSnapshot(db.Model):

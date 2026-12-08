@@ -19,9 +19,7 @@ def test_fyers_connection():
         log_path="",
     )
 
-    response = fyers.quotes({
-        "symbols": "NSE:SBIN-EQ"
-    })
+    response = fyers.quotes({"symbols": "NSE:SBIN-EQ"})
 
     assert response.get("s") == "ok", response
 

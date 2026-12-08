@@ -1,16 +1,13 @@
-
 from pathlib import Path
 
 import joblib
 import pandas as pd
-
 from sklearn.metrics import (
+    balanced_accuracy_score,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
-    balanced_accuracy_score,
 )
-
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 ML_DIR = BASE_DIR / "data" / "ml" / "expanded_20261207"
@@ -42,9 +39,7 @@ def main():
         raise FileNotFoundError(f"Model not found: {MODEL_PATH}")
 
     if not VALIDATION_FILE.exists():
-        raise FileNotFoundError(
-            f"Validation dataset not found: {VALIDATION_FILE}"
-        )
+        raise FileNotFoundError(f"Validation dataset not found: {VALIDATION_FILE}")
 
     saved = joblib.load(MODEL_PATH)
     model = saved["model"]
@@ -101,24 +96,26 @@ def main():
         # This is gross expectancy before trading costs.
         gross_expectancy = (precision * 2) - ((1 - precision) * 1)
 
-        results.append({
-            "threshold": threshold,
-            "signals": trades,
-            "coverage_pct": trades / len(y) * 100,
-            "precision": precision,
-            "recall": recall,
-            "f1": f1_score(
-                y,
-                predictions,
-                zero_division=0,
-            ),
-            "balanced_accuracy": balanced_accuracy_score(
-                y,
-                predictions,
-            ),
-            "gross_expectancy_R": gross_expectancy,
-            "gross_total_R": trades * gross_expectancy,
-        })
+        results.append(
+            {
+                "threshold": threshold,
+                "signals": trades,
+                "coverage_pct": trades / len(y) * 100,
+                "precision": precision,
+                "recall": recall,
+                "f1": f1_score(
+                    y,
+                    predictions,
+                    zero_division=0,
+                ),
+                "balanced_accuracy": balanced_accuracy_score(
+                    y,
+                    predictions,
+                ),
+                "gross_expectancy_R": gross_expectancy,
+                "gross_total_R": trades * gross_expectancy,
+            }
+        )
 
     result_df = pd.DataFrame(results)
 
@@ -128,19 +125,21 @@ def main():
     print("\nTHRESHOLD ANALYSIS")
     print("=" * 125)
 
-    print(result_df.to_string(
-        index=False,
-        formatters={
-            "threshold": "{:.2f}".format,
-            "coverage_pct": "{:.2f}%".format,
-            "precision": "{:.4f}".format,
-            "recall": "{:.4f}".format,
-            "f1": "{:.4f}".format,
-            "balanced_accuracy": "{:.4f}".format,
-            "gross_expectancy_R": "{:.4f}".format,
-            "gross_total_R": "{:.2f}".format,
-        },
-    ))
+    print(
+        result_df.to_string(
+            index=False,
+            formatters={
+                "threshold": "{:.2f}".format,
+                "coverage_pct": "{:.2f}%".format,
+                "precision": "{:.4f}".format,
+                "recall": "{:.4f}".format,
+                "f1": "{:.4f}".format,
+                "balanced_accuracy": "{:.4f}".format,
+                "gross_expectancy_R": "{:.4f}".format,
+                "gross_total_R": "{:.2f}".format,
+            },
+        )
+    )
 
     result_df.to_csv(OUTPUT_FILE, index=False)
 

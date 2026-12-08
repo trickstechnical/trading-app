@@ -1,4 +1,3 @@
-
 from collections import Counter
 
 from app.options.features import generate_option_features
@@ -31,10 +30,7 @@ def run_feature_audit(eligible_contract_ids):
         feature_counts["rows"] += len(rows)
         contract_row_counts.append(len(rows))
 
-        if any(
-            rows[i]["timestamp"] >= rows[i + 1]["timestamp"]
-            for i in range(len(rows) - 1)
-        ):
+        if any(rows[i]["timestamp"] >= rows[i + 1]["timestamp"] for i in range(len(rows) - 1)):
             bad_order_contracts.append(contract_id)
 
         for row in rows:
@@ -44,12 +40,8 @@ def run_feature_audit(eligible_contract_ids):
 
             quality_counts["zero_volume"] += row["is_zero_volume"]
             quality_counts["flat_candles"] += row["is_flat_candle"]
-            quality_counts["nonflat_zero_volume"] += (
-                row["is_nonflat_zero_volume"]
-            )
-            quality_counts["unreliable_volume"] += (
-                row["volume_quality"] == "unreliable"
-            )
+            quality_counts["nonflat_zero_volume"] += row["is_nonflat_zero_volume"]
+            quality_counts["unreliable_volume"] += row["volume_quality"] == "unreliable"
 
     return {
         "feature_counts": dict(feature_counts),
