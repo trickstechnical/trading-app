@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import desc
@@ -14,6 +14,7 @@ from app.models import (
 from app.paper_trading.charges import calculate_equity_delivery_charges
 from app.paper_trading.execution import get_exit_price
 
+UTC = timezone.utc
 CANDLE_INTERVAL = "5m"
 CANDLE_DURATION = timedelta(minutes=5)
 

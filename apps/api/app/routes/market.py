@@ -1,8 +1,10 @@
-from datetime import UTC, date, datetime, time
+from datetime import date, datetime, time, timezone
 
 from flask import Blueprint, jsonify, request
 
 from app.models import Candle, Instrument
+
+UTC = timezone.utc
 
 market_bp = Blueprint("market", __name__, url_prefix="/api/market")
 

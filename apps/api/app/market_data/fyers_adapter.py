@@ -1,9 +1,13 @@
+import logging
 import os
 import time as time_module
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from app.market_data.base import MarketDataAdapter
+
+logger = logging.getLogger(__name__)
+UTC = timezone.utc
 
 
 class NoHistoricalDataError(RuntimeError):
