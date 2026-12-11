@@ -1,9 +1,10 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from app.models import Candle, PaperPosition
 from app.paper_trading.dashboard import get_dashboard
 
+UTC = timezone.utc
 
 def test_dashboard_unrealized_pnl_uses_latest_completed_candle(app, db, paper_account, instrument):
     now = datetime.now(UTC)

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -11,6 +11,7 @@ from app.strategy.indicators import (
 from app.strategy.rules import calculate_scores
 from app.strategy.signal_engine import generate_signal
 
+UTC = timezone.utc
 
 def make_candles(count=70, direction="up"):
     candles = []

@@ -3,8 +3,9 @@ import pytest
 from app import create_app
 from app.config import Config
 from app.extensions import db as _db
-from app.models import Instrument, PaperAccount
-
+from app.models import Instrument, PaperAccount, OptionContract
+from datetime import date, timedelta
+from decimal import Decimal
 
 class TestConfig(Config):
     TESTING = True
@@ -52,3 +53,20 @@ def instrument(db):
     db.session.add(instrument)
     db.session.commit()
     return instrument
+
+@pytest.fixture
+def option_contract(db, instrument):
+    contract = OptionContract(
+        symbol="NSE:SBIN26DEC1130CE",
+        underlying_instrument_id=instrument.id,
+        exchange="NSE",
+        expiry_date=date.today() + timedelta(days=30),
+        strike_price=Decimal("1130"),
+        option_type="CE",
+        lot_size=25,
+        tick_size=Decimal("0.05"),
+        tradable=True,
+    )
+    db.session.add(contract)
+    db.session.commit()
+    return contract
