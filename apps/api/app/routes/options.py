@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy import distinct
 
 from app.models import Instrument, OptionContract
+from app.options.signal_generator import generate_option_signal
 
 options_bp = Blueprint("options", __name__)
 
@@ -203,3 +204,58 @@ def get_atm_contracts():
             "contracts": [serialize_contract(contract) for contract in contracts],
         }
     )
+
+
+@options_bp.post("/signals/generate")
+def generate_option_signal_endpoint():
+    payload = request.get_json(silent=True)
+
+    if not isinstance(payload, dict):
+        return jsonify(error="A JSON request body is required"), 400
+
+    if "underlying_instrument_id" not in payload:
+        return jsonify(error="underlying_instrument_id is required"), 400
+
+    underlying_id_value = payload["underlying_instrument_id"]
+
+    if underlying_id_value is None or isinstance(underlying_id_value, bool):
+        return jsonify(
+            error="underlying_instrument_id must be a positive integer"
+        ), 400
+
+    try:
+        underlying_instrument_id = int(str(underlying_id_value).strip())
+
+        if underlying_instrument_id <= 0:
+            raise ValueError()
+
+    except (ValueError, TypeError):
+        return jsonify(error="underlying_instrument_id must be a positive integer"), 400
+
+    instrument = Instrument.query.get(underlying_instrument_id)
+
+    if instrument is None:
+        return jsonify(error="Underlying instrument not found"), 404
+
+    threshold_value = payload.get("ml_threshold", 0.55)
+
+    try:
+        threshold = Decimal(str(threshold_value))
+
+        if (
+            isinstance(threshold_value, bool)
+            or not threshold.is_finite()
+            or threshold < 0
+            or threshold > 1
+        ):
+            raise ValueError()
+
+    except (ValueError, TypeError, InvalidOperation):
+        return jsonify(error="ml_threshold must be between 0 and 1"), 400
+
+    result = generate_option_signal(
+        underlying_instrument_id=underlying_instrument_id,
+        ml_threshold=float(threshold),
+    )
+
+    return jsonify(result), 200

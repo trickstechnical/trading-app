@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from app.models import (
@@ -12,6 +12,7 @@ from app.models import (
 from app.paper_trading.analytics import calculate_metrics
 
 ZERO = Decimal("0")
+UTC = timezone.utc
 
 
 def serialize_decimal(value):

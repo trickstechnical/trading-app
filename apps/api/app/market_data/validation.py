@@ -1,8 +1,10 @@
 import logging
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from math import isfinite
 
 logger = logging.getLogger(__name__)
+
+UTC = timezone.utc
 
 
 def validate_candle(candle: dict) -> dict:
