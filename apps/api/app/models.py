@@ -270,6 +270,16 @@ class PaperAccount(db.Model):
         back_populates="account",
     )
 
+    options_positions = relationship(
+        "OptionsPaperPosition",
+        back_populates="account",
+    )
+
+    options_orders = relationship(
+        "OptionsPaperOrder",
+        back_populates="account",
+    )
+
 
 class PaperPosition(db.Model):
     __tablename__ = "paper_positions"
@@ -475,6 +485,226 @@ class PaperTrade(db.Model):
 
     instrument = db.relationship("Instrument")
 
+
+class OptionsPaperPosition(db.Model):
+    __tablename__ = "options_paper_positions"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "account_id",
+            "option_contract_id",
+            name="uq_options_position_account_contract",
+        ),
+        CheckConstraint(
+            "quantity > 0",
+            name="ck_options_position_quantity",
+        ),
+        CheckConstraint(
+            "average_price > 0",
+            name="ck_options_position_average_price",
+        ),
+    )
+
+    id = db.Column(Integer, primary_key=True)
+
+    account_id = db.Column(
+        Integer,
+        ForeignKey("paper_accounts.id"),
+        nullable=False,
+    )
+
+    option_contract_id = db.Column(
+        Integer,
+        ForeignKey("option_contracts.id"),
+        nullable=False,
+    )
+
+    quantity = db.Column(Integer, nullable=False)
+
+    average_price = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+    )
+
+    total_entry_value = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+        default=0,
+    )
+
+    entry_charges = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+        default=0,
+    )
+
+    stop_loss = db.Column(Numeric(14, 2), nullable=True)
+    target_price = db.Column(Numeric(14, 2), nullable=True)
+
+    updated_at = db.Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    account = relationship(
+        "PaperAccount",
+        back_populates="options_positions",
+    )
+
+    option_contract = relationship("OptionContract")
+
+
+class OptionsPaperOrder(db.Model):
+    __tablename__ = "options_paper_orders"
+
+    __table_args__ = (
+        CheckConstraint(
+            "quantity > 0",
+            name="ck_options_order_quantity",
+        ),
+        CheckConstraint(
+            "side IN ('BUY', 'SELL')",
+            name="ck_options_order_side",
+        ),
+        CheckConstraint(
+            "price > 0",
+            name="ck_options_order_price",
+        ),
+    )
+
+    id = db.Column(Integer, primary_key=True)
+
+    account_id = db.Column(
+        Integer,
+        ForeignKey("paper_accounts.id"),
+        nullable=False,
+    )
+
+    option_contract_id = db.Column(
+        Integer,
+        ForeignKey("option_contracts.id"),
+        nullable=False,
+    )
+
+    side = db.Column(String(4), nullable=False)
+    quantity = db.Column(Integer, nullable=False)
+
+    price = db.Column(Numeric(14, 2), nullable=False)
+    total_value = db.Column(Numeric(14, 2), nullable=False)
+
+    charges = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+        default=0,
+    )
+
+    status = db.Column(
+        String(20),
+        nullable=False,
+        default="FILLED",
+    )
+
+    order_type = db.Column(
+        String(20),
+        nullable=False,
+        default="MARKET",
+    )
+
+    created_at = db.Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    account = relationship(
+        "PaperAccount",
+        back_populates="options_orders",
+    )
+
+    option_contract = relationship("OptionContract")
+
+
+class OptionsPaperTrade(db.Model):
+    __tablename__ = "options_paper_trades"
+
+    __table_args__ = (
+        CheckConstraint(
+            "quantity > 0",
+            name="ck_options_trade_quantity",
+        ),
+    )
+
+    id = db.Column(Integer, primary_key=True)
+
+    account_id = db.Column(
+        Integer,
+        ForeignKey("paper_accounts.id"),
+        nullable=False,
+    )
+
+    option_contract_id = db.Column(
+        Integer,
+        ForeignKey("option_contracts.id"),
+        nullable=False,
+    )
+
+    order_id = db.Column(
+        Integer,
+        ForeignKey("options_paper_orders.id"),
+        nullable=False,
+        unique=True,
+    )
+
+    quantity = db.Column(Integer, nullable=False)
+
+    entry_price = db.Column(Numeric(14, 2), nullable=False)
+    exit_price = db.Column(Numeric(14, 2), nullable=False)
+
+    entry_charges = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+        default=0,
+    )
+
+    exit_charges = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+        default=0,
+    )
+
+    gross_pnl = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+        default=0,
+    )
+
+    net_pnl = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+        default=0,
+    )
+
+    realized_pnl = db.Column(
+        Numeric(14, 2),
+        nullable=False,
+    )
+
+    exit_reason = db.Column(
+        String(30),
+        nullable=False,
+        default="MANUAL",
+    )
+
+    created_at = db.Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    option_contract = relationship("OptionContract")
+    order = relationship("OptionsPaperOrder")
 
 ## options candle model
 class OptionCandle(db.Model):

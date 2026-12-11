@@ -1,14 +1,25 @@
+
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, jsonify, request
 from sqlalchemy import distinct
 
-from app.models import Instrument, OptionContract
+from app.models import (
+    Instrument,
+    OptionContract,
+    OptionsPaperOrder,
+    OptionsPaperPosition,
+    OptionsPaperTrade,
+    PaperAccount,
+)
 from app.options.signal_generator import generate_option_signal
+from app.options.paper_execution import (
+    execute_options_paper_buy,
+    execute_options_paper_sell,
+)
 
 options_bp = Blueprint("options", __name__)
-
 
 def get_active_contracts_query():
     return OptionContract.query.filter(
@@ -30,6 +41,87 @@ def serialize_contract(contract):
         "tick_size": str(contract.tick_size),
         "tradable": contract.tradable,
     }
+
+
+DEFAULT_PAPER_ACCOUNT_ID = 1
+
+def serialize_paper_position(position):
+    return {
+        "id": position.id,
+        "account_id": position.account_id,
+        "option_contract_id": position.option_contract_id,
+        "symbol": position.option_contract.symbol,
+        "quantity": position.quantity,
+        "average_price": str(position.average_price),
+        "total_entry_value": str(position.total_entry_value),
+        "entry_charges": str(position.entry_charges),
+        "stop_loss": (
+            str(position.stop_loss)
+            if position.stop_loss is not None
+            else None
+        ),
+        "target_price": (
+            str(position.target_price)
+            if position.target_price is not None
+            else None
+        ),
+        "updated_at": (
+            position.updated_at.isoformat()
+            if position.updated_at
+            else None
+        ),
+    }
+
+
+def serialize_paper_order(order):
+    return {
+        "id": order.id,
+        "account_id": order.account_id,
+        "option_contract_id": order.option_contract_id,
+        "symbol": order.option_contract.symbol,
+        "side": order.side,
+        "quantity": order.quantity,
+        "price": str(order.price),
+        "total_value": str(order.total_value),
+        "charges": str(order.charges),
+        "status": order.status,
+        "order_type": order.order_type,
+        "created_at": (
+            order.created_at.isoformat()
+            if order.created_at
+            else None
+        ),
+    }
+
+
+def serialize_paper_trade(trade):
+    return {
+        "id": trade.id,
+        "account_id": trade.account_id,
+        "option_contract_id": trade.option_contract_id,
+        "symbol": trade.option_contract.symbol,
+        "order_id": trade.order_id,
+        "quantity": trade.quantity,
+        "entry_price": str(trade.entry_price),
+        "exit_price": str(trade.exit_price),
+        "entry_charges": str(trade.entry_charges),
+        "exit_charges": str(trade.exit_charges),
+        "gross_pnl": str(trade.gross_pnl),
+        "net_pnl": str(trade.net_pnl),
+        "realized_pnl": str(trade.realized_pnl),
+        "exit_reason": trade.exit_reason,
+        "created_at": (
+            trade.created_at.isoformat()
+            if trade.created_at
+            else None
+        ),
+    }
+
+
+def get_paper_account():
+    return PaperAccount.query.filter_by(
+        id=DEFAULT_PAPER_ACCOUNT_ID
+    ).first()
 
 
 @options_bp.get("/underlyings")
@@ -259,3 +351,186 @@ def generate_option_signal_endpoint():
     )
 
     return jsonify(result), 200
+
+
+@options_bp.post("/paper/buy")
+def options_paper_buy_endpoint():
+    payload = request.get_json(silent=True)
+
+    if not isinstance(payload, dict):
+        return jsonify(error="A JSON request body is required"), 400
+
+    required_fields = (
+        "option_contract_id",
+        "lots",
+        "price",
+        "stop_loss",
+        "target_price",
+    )
+
+    missing = [
+        field for field in required_fields
+        if field not in payload
+    ]
+
+    if missing:
+        return jsonify(
+            error="Missing required fields",
+            fields=missing,
+        ), 400
+
+    try:
+        result = execute_options_paper_buy(
+            option_contract_id=payload["option_contract_id"],
+            lots=payload["lots"],
+            price=payload["price"],
+            stop_loss=payload["stop_loss"],
+            target_price=payload["target_price"],
+            account_id=DEFAULT_PAPER_ACCOUNT_ID,
+        )
+
+        return jsonify(result), 200
+
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+
+
+@options_bp.post("/paper/sell")
+def options_paper_sell_endpoint():
+    payload = request.get_json(silent=True)
+
+    if not isinstance(payload, dict):
+        return jsonify(error="A JSON request body is required"), 400
+
+    required_fields = (
+        "option_contract_id",
+        "quantity",
+        "price",
+    )
+
+    missing = [
+        field for field in required_fields
+        if field not in payload
+    ]
+
+    if missing:
+        return jsonify(
+            error="Missing required fields",
+            fields=missing,
+        ), 400
+
+    try:
+        result = execute_options_paper_sell(
+            option_contract_id=payload["option_contract_id"],
+            quantity=payload["quantity"],
+            price=payload["price"],
+            account_id=DEFAULT_PAPER_ACCOUNT_ID,
+            exit_reason=payload.get("exit_reason", "MANUAL"),
+        )
+
+        return jsonify(result), 200
+
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+
+
+@options_bp.get("/paper/account")
+def get_options_paper_account():
+    account = get_paper_account()
+
+    if account is None:
+        return jsonify(error="Paper account not found"), 404
+
+    return jsonify({
+        "id": account.id,
+        "name": account.name,
+        "initial_balance": str(account.initial_balance),
+        "balance": str(account.balance),
+        "used_capital": str(
+            Decimal(str(account.initial_balance))
+            - Decimal(str(account.balance))
+        ),
+        "created_at": (
+            account.created_at.isoformat()
+            if account.created_at
+            else None
+        ),
+    })
+
+
+@options_bp.get("/paper/positions")
+def list_options_paper_positions():
+    account = get_paper_account()
+
+    if account is None:
+        return jsonify(error="Paper account not found"), 404
+
+    positions = (
+        OptionsPaperPosition.query
+        .filter_by(account_id=account.id)
+        .order_by(OptionsPaperPosition.updated_at.desc())
+        .all()
+    )
+
+    return jsonify({
+        "count": len(positions),
+        "positions": [
+            serialize_paper_position(position)
+            for position in positions
+        ],
+    })
+
+
+@options_bp.get("/paper/orders")
+def list_options_paper_orders():
+    account = get_paper_account()
+
+    if account is None:
+        return jsonify(error="Paper account not found"), 404
+
+    orders = (
+        OptionsPaperOrder.query
+        .filter_by(account_id=account.id)
+        .order_by(OptionsPaperOrder.created_at.desc())
+        .all()
+    )
+
+    return jsonify({
+        "count": len(orders),
+        "orders": [
+            serialize_paper_order(order)
+            for order in orders
+        ],
+    })
+
+
+@options_bp.get("/paper/trades")
+def list_options_paper_trades():
+    account = get_paper_account()
+
+    if account is None:
+        return jsonify(error="Paper account not found"), 404
+
+    trades = (
+        OptionsPaperTrade.query
+        .filter_by(account_id=account.id)
+        .order_by(OptionsPaperTrade.created_at.desc())
+        .all()
+    )
+
+    total_realized_pnl = sum(
+        (
+            Decimal(str(trade.realized_pnl))
+            for trade in trades
+        ),
+        Decimal("0.00"),
+    )
+
+    return jsonify({
+        "count": len(trades),
+        "total_realized_pnl": str(total_realized_pnl),
+        "trades": [
+            serialize_paper_trade(trade)
+            for trade in trades
+        ],
+    })
