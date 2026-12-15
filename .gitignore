@@ -5,4 +5,8 @@
 __pycache__/
 .pytest_cache/
 .next/
-node_modules/
+node_modules/*.csv
+
+# Generated research and backtest datasets
+*.csv
+apps/api/data/backtests/

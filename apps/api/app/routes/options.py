@@ -8,6 +8,7 @@ from sqlalchemy import distinct
 from app.models import (
     Instrument,
     OptionContract,
+    OptionMarketSnapshot,
     OptionsPaperOrder,
     OptionsPaperPosition,
     OptionsPaperTrade,
@@ -298,6 +299,70 @@ def get_atm_contracts():
     )
 
 
+@options_bp.get("/market-snapshot")
+def get_option_market_snapshot():
+    contract_id_value = request.args.get("option_contract_id")
+
+    if not contract_id_value:
+        return jsonify(error="option_contract_id is required"), 400
+
+    try:
+        contract_id = int(contract_id_value)
+
+        if contract_id <= 0:
+            raise ValueError()
+
+    except (ValueError, TypeError):
+        return jsonify(error="option_contract_id must be a positive integer"), 400
+
+    contract = OptionContract.query.get(contract_id)
+
+    if contract is None:
+        return jsonify(error="Option contract not found"), 404
+
+    snapshot = (
+        OptionMarketSnapshot.query
+        .filter_by(option_contract_id=contract.id)
+        .order_by(OptionMarketSnapshot.timestamp.desc())
+        .first()
+    )
+
+    if snapshot is None:
+        return jsonify(error="No market snapshot available for this contract"), 404
+
+    return jsonify({
+        "option_contract_id": contract.id,
+        "symbol": contract.symbol,
+        "lot_size": contract.lot_size,
+        "tick_size": str(contract.tick_size),
+        "timestamp": (
+            snapshot.timestamp.isoformat()
+            if snapshot.timestamp
+            else None
+        ),
+        "ltp": str(snapshot.ltp) if snapshot.ltp is not None else None,
+        "bid_price": (
+            str(snapshot.bid_price)
+            if snapshot.bid_price is not None
+            else None
+        ),
+        "ask_price": (
+            str(snapshot.ask_price)
+            if snapshot.ask_price is not None
+            else None
+        ),
+        "bid_size": snapshot.bid_size,
+        "ask_size": snapshot.ask_size,
+        "volume_traded_today": snapshot.volume_traded_today,
+        "open_interest": snapshot.open_interest,
+        "implied_volatility": (
+            str(snapshot.implied_volatility)
+            if snapshot.implied_volatility is not None
+            else None
+        ),
+    }), 200
+
+
 @options_bp.post("/signals/generate")
 def generate_option_signal_endpoint():
     payload = request.get_json(silent=True)
@@ -441,22 +506,33 @@ def get_options_paper_account():
     if account is None:
         return jsonify(error="Paper account not found"), 404
 
+    open_positions = (
+        OptionsPaperPosition.query
+        .filter_by(account_id=account.id)
+        .all()
+    )
+
+    used_capital = sum(
+        (
+            Decimal(str(position.total_entry_value))
+            + Decimal(str(position.entry_charges))
+            for position in open_positions
+        ),
+        Decimal("0.00"),
+    )
+
     return jsonify({
         "id": account.id,
         "name": account.name,
         "initial_balance": str(account.initial_balance),
         "balance": str(account.balance),
-        "used_capital": str(
-            Decimal(str(account.initial_balance))
-            - Decimal(str(account.balance))
-        ),
+        "used_capital": str(used_capital),
         "created_at": (
             account.created_at.isoformat()
             if account.created_at
             else None
         ),
     })
-
 
 @options_bp.get("/paper/positions")
 def list_options_paper_positions():

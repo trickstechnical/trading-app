@@ -39,21 +39,15 @@ function SummaryCard({
 }
 
 export function AccountSummary({ account }: AccountSummaryProps) {
-  const isPositive = (account?.total_pnl ?? 0) >= 0;
-
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-lg font-semibold">Account Overview</h2>
 
-        <span
-          className={
-            isPositive ? 'text-sm font-medium text-green-600' : 'text-sm font-medium text-red-600'
-          }
-        >
-          {isPositive ? '+' : ''}
-          {account?.return_percentage ?? 0}% return
-        </span>
+        <p className="text-sm text-gray-500">
+          Cash is shared between equity and options paper trading. Equity valuation and P&L are
+          shown separately from options.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -63,22 +57,28 @@ export function AccountSummary({ account }: AccountSummaryProps) {
         />
 
         <SummaryCard
-          label="Available Balance"
+          label="Shared Available Balance"
           value={formatCurrency(account?.available_balance ?? 0)}
         />
 
-        <SummaryCard label="Invested Value" value={formatCurrency(account?.market_value ?? 0)} />
-
-        <SummaryCard label="Portfolio Equity" value={formatCurrency(account?.equity ?? 0)} />
+        <SummaryCard
+          label="Equity Holdings Market Value"
+          value={formatCurrency(account?.market_value ?? 0)}
+        />
 
         <SummaryCard
-          label="Realized P&L"
+          label="Shared Cash + Equity Holdings"
+          value={formatCurrency(account?.equity ?? 0)}
+        />
+
+        <SummaryCard
+          label="Equity Realized P&L"
           value={formatCurrency(account?.realized_pnl ?? 0)}
           positive={(account?.realized_pnl ?? 0) >= 0}
         />
 
         <SummaryCard
-          label="Unrealized P&L"
+          label="Equity Unrealized P&L"
           value={formatCurrency(account?.unrealized_pnl ?? 0)}
           positive={(account?.unrealized_pnl ?? 0) >= 0}
         />

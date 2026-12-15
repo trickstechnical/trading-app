@@ -41,8 +41,11 @@ export function PerformanceOverview({
   return (
     <section className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">Trading Performance</h2>
-        <p className="text-sm text-gray-500">Review your realized trading results.</p>
+        <h2 className="text-lg font-semibold">Equity Trading Performance</h2>
+        <p className="text-sm text-gray-500">
+          Performance statistics and charts are based on completed equity paper trades only. Options
+          performance is shown separately.
+        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
