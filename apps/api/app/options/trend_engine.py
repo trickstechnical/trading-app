@@ -62,6 +62,17 @@ def calculate_atr(
 
     return sum(recent_ranges) / period
 
+def calculate_trend_scores(
+    bullish_conditions: dict[str, bool],
+    bearish_conditions: dict[str, bool],
+) -> dict[str, int]:
+    """Count satisfied conditions without changing trend approval rules."""
+
+    return {
+        "bullish": sum(bullish_conditions.values()),
+        "bearish": sum(bearish_conditions.values()),
+        "maximum": len(bullish_conditions),
+    }
 
 def analyze_underlying_trend(
     instrument_id: int,
@@ -152,6 +163,11 @@ def analyze_underlying_trend(
             "bearish": bearish_conditions,
         }
 
+    trend_scores = calculate_trend_scores(
+        bullish_conditions,
+        bearish_conditions,
+    )
+
     return {
         "direction": direction,
         "option_type": option_type,
@@ -165,4 +181,5 @@ def analyze_underlying_trend(
         "ema_spread_atr": ema_spread_atr,
         "conditions": conditions,
         "candles_analyzed": len(candles),
+        "trend_scores": trend_scores,
     }

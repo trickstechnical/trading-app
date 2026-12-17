@@ -115,6 +115,15 @@ def generate_option_signal(
     # 1. Analyze underlying direction.
     trend = analyze_underlying_trend(underlying_instrument_id)
 
+    print(
+    "[OPTIONS TREND DEBUG]",
+    {
+        "underlying_instrument_id": underlying_instrument_id,
+        "trend": trend,
+    },
+    flush=True,
+)
+
     if trend["status"] != "analyzed":
         return {
             "status": "rejected",
@@ -131,6 +140,7 @@ def generate_option_signal(
             "stage": "trend",
             "reason": "Underlying trend is neutral",
             "trend": trend,
+            "trend_scores": trend.get("trend_scores"),
         }
 
     option_type = trend["option_type"]
